@@ -82,6 +82,11 @@ for flag in -n -q -t -ns; do
   [ ! -e order.log ] || { echo "FAIL: make $flag check-commit ran a step"; fails=$((fails + 1)); }
   grep -q "PASS" out.log && { echo "FAIL: make $flag check-commit printed PASS"; fails=$((fails + 1)); }
 done
+if [ "$fails" -gt 0 ]; then # what this make hands a recipe holding $(MAKE), to fix the guard by
+  printf 'probe:\n\t@echo "    $(MAKE_VERSION): environment [$$MAKEFLAGS], variable [$(MAKEFLAGS)], MFLAGS [$(MFLAGS)]"; : $(MAKE)\n' > probe.mk
+  for flag in -n -q -t; do make --no-print-directory -f probe.mk "$flag" probe; done
+  rm -f probe.mk probe
+fi
 rm -f order.log
 expect "a variable whose value holds n, q and t still runs the tier" 0 make --no-print-directory check-commit FOO=nqt
 grep -q "check-commit: PASS" out.log || { echo "FAIL: FOO=nqt mistaken for make -n"; fails=$((fails + 1)); }
