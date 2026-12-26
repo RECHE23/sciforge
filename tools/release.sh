@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# release.sh — cut a calendar-versioned release of a SciForge project: vYEAR.MONTH.PATCH, PATCH the count of the
-# month's tags so far (the first of a month is .0).
+# release.sh — cut a calendar-versioned release of a SciForge project: vYEAR.MONTH.PATCH, PATCH one past the month's
+# highest numeric one (the first of a month is .0; a gap or a pre-release tag is not counted).
 #
 # Driven by make/release.mk, which passes the project's settings in the environment:
 #   RELEASE_MAKE       the make to run the project's targets with
@@ -21,8 +21,8 @@
 #                      run on is judged by their run on the newest commit before it they ran on, where every path
 #                      changed since matches one of these
 #   RELEASE_REMOTE     the remote to push to (origin)
-#   DRY_RUN            1: every guard and the bump, the tag body shown, then the tree restored — nothing committed,
-#                      tagged or pushed
+#   DRY_RUN            1: every guard but the prechecks (the remote's main and tags fetched and checked too) and the
+#                      bump, the tag body shown, then the tree restored — nothing committed, tagged or pushed
 #
 # The notes keep a `## Unreleased` section at their top; a release refuses an empty one, files its entries under
 # `## <version> — <date>` and leaves `## Unreleased` above, empty. The tags are annotated with that section.
@@ -42,15 +42,23 @@ set -u
 die() { echo "release: $*" >&2; exit 1; }
 
 make_flags=${MAKEFLAGS:-}
-# The letter flags are MAKEFLAGS' first word: bare in GNU make 4 ("n", " --opt" when there are none), after a dash in
-# 3.81, macOS's make ("-n", "--opt" when there are none).
-flags_word=${make_flags%% *}
-case "$flags_word" in
-  "" | --* | *=*) ;;                  # no letter flags: a long option or a variable comes first
-  *) case "${flags_word#-}" in
-       *n* | *q* | *t*) echo "release: make -n/-q/-t runs nothing (MAKEFLAGS '$make_flags'); DRY_RUN=1 rehearses"; exit 0 ;;
-     esac ;;
-esac
+# The letter flags hide in MAKEFLAGS before any "--" (the variables follow it): GNU make 4 writes them bare, first
+# ("ns -I/tmp -- X=1"); macOS's 3.81 writes them as a dashed word, after the long options (" --no-print-directory -n").
+# A word counts when it holds only the letters of flags that take no argument: not -Otarget, -I/tmp or -j4.
+read -r -a make_words <<< "$make_flags"
+for index in "${!make_words[@]}"; do
+  word=${make_words[$index]}
+  case "$word" in
+    --) break ;;
+    --*) continue ;;
+    -*) letters=${word#-} ;;
+    *) [ "$index" -eq 0 ] || continue; letters=$word ;;
+  esac
+  case "$letters" in
+    "" | *[!bBdeikLnpqrRsStvw]*) ;;
+    *[nqt]*) echo "release: make -n/-q/-t runs nothing (MAKEFLAGS '$make_flags'); DRY_RUN=1 rehearses"; exit 0 ;;
+  esac
+done
 
 make_cmd=${RELEASE_MAKE:-make}
 notes=${RELEASE_NOTES:-CHANGELOG.md}
@@ -108,12 +116,10 @@ for workflow in $workflows; do
   [ "$state" = "not run" ] && hint=" (gh workflow run $workflow --ref $branch runs it)"
   [ "$state" = success ] || die "workflow '$workflow' is '$state' on $head: tag only a commit whose CI is green$hint"
 done
-if [ -z "$dry" ]; then
-  git fetch --quiet "$remote" main || die "could not fetch main from '$remote'"
-  git merge-base --is-ancestor FETCH_HEAD HEAD \
-    || die "'$remote' main has commits HEAD lacks (or HEAD is not on it): pull, run the gates and CI again, then release"
-  git fetch --tags --quiet "$remote" || die "could not fetch the tags from '$remote'"
-fi
+git fetch --quiet "$remote" main || die "could not fetch main from '$remote'"
+git merge-base --is-ancestor FETCH_HEAD HEAD \
+  || die "'$remote' main has commits HEAD lacks (or HEAD is not on it): pull, run the gates and CI again, then release"
+git fetch --tags --quiet "$remote" || die "could not fetch the tags from '$remote'"
 
 if [ -z "$dry" ] && [ -z "${SKIP_PRECHECK:-}" ]; then
   for target in $precheck; do

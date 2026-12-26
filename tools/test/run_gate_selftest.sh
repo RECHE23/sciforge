@@ -91,13 +91,13 @@ rm -f order.log
 expect "a variable whose value holds n, q and t still runs the tier" 0 make --no-print-directory check-commit FOO=nqt
 grep -q "check-commit: PASS" out.log || { echo "FAIL: FOO=nqt mistaken for make -n"; fails=$((fails + 1)); }
 # MAKEFLAGS as GNU make 3.81 (macOS's) writes it, the letter flags after a dash, and as make 4 does, bare.
-for flags in "-n" "-ns --no-print-directory" "-wq" "nw" "t -- FOO=x"; do
+for flags in "-n" " --no-print-directory -n" " --no-print-directory -ns" "-wq" "nw" "t -- FOO=x" "ns -I/tmp -Otarget -- X=1"; do
   rm -f order.log
   expect "MAKEFLAGS '$flags' runs nothing" 0 env MAKEFLAGS="$flags" bash "$here/tools/run-gate.sh" t build make ok-a
   [ ! -e order.log ] || { echo "FAIL: MAKEFLAGS '$flags' ran a step"; fails=$((fails + 1)); }
   grep -q "PASS" out.log && { echo "FAIL: MAKEFLAGS '$flags' printed PASS"; fails=$((fails + 1)); }
 done
-for flags in "-w" "--no-print-directory" "-- FOO=nqt" " -j4"; do
+for flags in "-w" "--no-print-directory" " -- FOO=nqt" " -j4" "s -I/tmp -Otarget -- X=1" "s -Otarget -I/nqt" " --no-print-directory -I /nqt" "-- X=-n"; do
   expect "MAKEFLAGS '$flags' still runs the tier" 0 env MAKEFLAGS="$flags" bash "$here/tools/run-gate.sh" t build make ok-a
   grep -q "check-t: PASS" out.log || { echo "FAIL: MAKEFLAGS '$flags' mistaken for make -n"; fails=$((fails + 1)); }
 done

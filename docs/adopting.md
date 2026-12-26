@@ -45,7 +45,7 @@ release-bump:
 
 - `CHANGELOG.md` keeps a `## Unreleased` section at its top. The release files its entries under the version and
   date, and annotates the tag with them; an empty section is refused.
-- `make release DRY_RUN=1` runs every guard and the bump, prints the tag's annotation, and restores the tree. `make
+- `make release DRY_RUN=1` runs every guard but the prechecks (`RELEASE_PRECHECK`), and the bump, prints the tag's annotation, and restores the tree. `make
   -n release` runs nothing (GNU make would run the recipe anyway, its line holding `$(MAKE)`).
 - The release refuses when the remote's `main` has commits HEAD lacks, and pushes the branch and the tags in one
   atomic push: never a tag without its commit on `main`.

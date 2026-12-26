@@ -60,7 +60,7 @@ for flag in -n -q -t -ns; do
   clean "make $flag release"
 done
 # As GNU make 3.81 (macOS's) writes MAKEFLAGS: the letter flags after a dash.
-for flags in "-n" "-ns --no-print-directory"; do
+for flags in "-n" " --no-print-directory -n" " --no-print-directory -ns"; do
   expect "MAKEFLAGS '$flags' release" 0 env MAKEFLAGS="$flags" bash "$here/tools/release.sh" # make 4 would rewrite them
   untouched "MAKEFLAGS '$flags' release" "$(git rev-parse HEAD)" "" "$(remote_state)"
   clean "MAKEFLAGS '$flags' release"
@@ -117,6 +117,10 @@ expect "a remote main ahead of HEAD is refused" 2 make --no-print-directory rele
 grep -q "has commits HEAD lacks" out.log || { echo "FAIL: a remote ahead not named"; fails=$((fails + 1)); }
 untouched "a release behind its remote" "$before_head" "$before_tags" "$before_remote"
 clean "a release behind its remote"
+expect "a dry run behind its remote is refused too" 2 make --no-print-directory release DRY_RUN=1
+grep -q "has commits HEAD lacks" out.log || { echo "FAIL: a dry run behind its remote not refused"; fails=$((fails + 1)); }
+untouched "a dry run behind its remote" "$before_head" "$before_tags" "$before_remote"
+clean "a dry run behind its remote"
 git pull -q --ff-only origin main
 expect "the month's next release" 0 make --no-print-directory release SKIP_PRECHECK=1 RED_PRECHECK=1
 git rev-parse -q --verify "refs/tags/v$year.$month.1" >/dev/null || { echo "FAIL: second release not .1"; fails=$((fails + 1)); }

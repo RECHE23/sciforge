@@ -29,15 +29,23 @@
 set -u
 
 make_flags=${MAKEFLAGS:-}
-# The letter flags are MAKEFLAGS' first word: bare in GNU make 4 ("n", " --opt" when there are none), after a dash in
-# 3.81, macOS's make ("-n", "--opt" when there are none).
-flags_word=${make_flags%% *}
-case "$flags_word" in
-  "" | --* | *=*) ;;                  # no letter flags: a long option or a variable comes first
-  *) case "${flags_word#-}" in
-       *n* | *q* | *t*) echo "run-gate: make -n/-q/-t runs nothing (MAKEFLAGS '$make_flags'): no gate ran."; exit 0 ;;
-     esac ;;
-esac
+# The letter flags hide in MAKEFLAGS before any "--" (the variables follow it): GNU make 4 writes them bare, first
+# ("ns -I/tmp -- X=1"); macOS's 3.81 writes them as a dashed word, after the long options (" --no-print-directory -n").
+# A word counts when it holds only the letters of flags that take no argument: not -Otarget, -I/tmp or -j4.
+read -r -a make_words <<< "$make_flags"
+for index in "${!make_words[@]}"; do
+  word=${make_words[$index]}
+  case "$word" in
+    --) break ;;
+    --*) continue ;;
+    -*) letters=${word#-} ;;
+    *) [ "$index" -eq 0 ] || continue; letters=$word ;;
+  esac
+  case "$letters" in
+    "" | *[!bBdeikLnpqrRsStvw]*) ;;
+    *[nqt]*) echo "run-gate: make -n/-q/-t runs nothing (MAKEFLAGS '$make_flags'): no gate ran."; exit 0 ;;
+  esac
+done
 
 if [ "$#" -lt 4 ]; then
   echo "usage: run-gate.sh <tier> <build-dir> <make> <step>..." >&2

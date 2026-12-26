@@ -12,7 +12,7 @@
 #   RELEASE_CI_IGNORED the paths those workflows skip (their paths-ignore, as globs): a HEAD changed in them alone since
 #                     the workflows' last run is judged by that run (default: none)
 #
-# `make release` cuts it; `make release DRY_RUN=1` runs every guard and the bump, shows the tag body, and restores the
+# `make release` cuts it; `make release DRY_RUN=1` runs every guard but the prechecks, and the bump, shows the tag body, and restores the
 # tree. CHANGELOG.md's `## Unreleased` section becomes the release's; an empty one is refused.
 
 RELEASE_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))..)
