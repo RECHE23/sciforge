@@ -7,6 +7,27 @@ version it cuts and refuses an empty one.
 
 ## Unreleased
 
+### Fixed
+- **`make -n release` released for good** (audit F-01): GNU make runs a recipe line holding `$(MAKE)` even under
+  `-n`, `-q` or `-t`, so `release.sh` committed, tagged and pushed while its own makes only printed (the bump and the
+  prechecks never ran). `release.sh` and `run-gate.sh` now run nothing under those flags; `make -n check-push` no
+  longer prints `PASS` having run nothing. `DRY_RUN=1` remains the rehearsal.
+- **A refused branch push still published the tag** (F-02): the release now refuses when the remote's `main` has
+  commits HEAD lacks, and pushes the branch and its tags with `git push --atomic`.
+- **A signal did not stop the gate or the release** (F-05): their traps cleaned up and went on, so a gate sent TERM
+  ran its next steps unlocked and could print `PASS`, and a release could still tag and push. INT, TERM and HUP (and
+  PIPE for the release) now end them (130, 143, 129, 141), the lock freed and the tree restored on exit.
+- **The gate missed a second edit to a file already modified** (F-06), the porcelain line being the same: the
+  snapshot also hashes `git diff HEAD`. Untracked files are not hashed, so a log written into the tree does not void
+  its own gate.
+- **`coverage-gate` accepted missed lines that round to 100.00 %** (F-19): each dimension's missed count must be 0.
+- **Edge cases of the release** (F-18): a `## Unreleased` holding only headings is empty; the patch is the month's
+  highest numeric patch plus one, not a count of its tags (a gap or a `-rc1` tag named an existing tag); a refusal
+  restores the whole tree (`git reset --hard`, `git clean`; it was clean when the release began), where a stray file
+  of the bump survived and made the next release refuse a dirty tree.
+- The release, gate and pin self-tests ignore the user's git configuration (`GIT_CONFIG_GLOBAL=/dev/null`): a global
+  commit-msg hook refused their scratch commits. Each fix above has its case, each failing on the code before it.
+
 ## 2026.10.7 — 2026-10-30
 
 ### Added

@@ -19,11 +19,13 @@ QUALITY_RELEASE  := bench-diff fuzz-long
 ```
 
 - `make check-commit` runs `QUALITY_COMMIT`; `check-push` adds `QUALITY_PUSH`; `check-release` adds
-  `QUALITY_RELEASE`. Steps run in order, fail fast, are timed, and a run is void if the tree changed meanwhile:
-  leave the tree alone while a tier runs.
+  `QUALITY_RELEASE`. Steps run in order, fail fast, are timed, and a run is void if the tree changed meanwhile
+  (HEAD, the porcelain, or the content of `git diff HEAD`): leave the tree alone while a tier runs. `make -n` runs no
+  tier.
 - A step that needs arguments is a target of its own (`test-gcc:` calling `test CXX=g++-14`), so that
   `make <step>` reproduces a failure alone.
-- `coverage-gate` requires the `TOTAL` line of `QUALITY_COVERAGE`'s llvm-cov report at 100 % on every dimension.
+- `coverage-gate` requires the `TOTAL` line of `QUALITY_COVERAGE`'s llvm-cov report at 100 % on every dimension,
+  with 0 missed in each: 1 line missed of 20 500 prints 100.00 % too.
 - `-include` keeps every other target working in a checkout without the sibling (CI pins its own SciForge).
 
 ## 2. The calendar release
@@ -43,7 +45,10 @@ release-bump:
 
 - `CHANGELOG.md` keeps a `## Unreleased` section at its top. The release files its entries under the version and
   date, and annotates the tag with them; an empty section is refused.
-- `make release DRY_RUN=1` runs every guard and the bump, prints the tag's annotation, and restores the tree.
+- `make release DRY_RUN=1` runs every guard and the bump, prints the tag's annotation, and restores the tree. `make
+  -n release` runs nothing (GNU make would run the recipe anyway, its line holding `$(MAKE)`).
+- The release refuses when the remote's `main` has commits HEAD lacks, and pushes the branch and the tags in one
+  atomic push: never a tag without its commit on `main`.
 - The release refuses a HEAD whose CI (`RELEASE_CI`, default `CI`) has not succeeded, unless HEAD changed only
   paths in `RELEASE_CI_IGNORED` since that run.
 - The bump may change `RELEASE_FILES` and the notes alone: any other file changed refuses the release.

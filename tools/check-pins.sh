@@ -158,6 +158,9 @@ sibling() {
 # its case green, which fails the self-test.
 self_test() {
   local tmp failures=0 base
+  # The fixture repositories answer to no one's git configuration: a user's commit-msg hook refusing author t@t, or
+  # commit signing, would fail the commits the cases make.
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
   tmp="$(mktemp -d)"
   # The checkout every case is judged against: a repository at v1.0.0, the version the cases agree on.
   git init -q "$tmp/sf"

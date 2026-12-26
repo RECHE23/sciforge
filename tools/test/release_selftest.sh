@@ -2,8 +2,13 @@
 # Self-test of tools/release.sh through make/release.mk, in a scratch repository with a bare remote: a dry run leaves
 # the tree as it found it; a release commits, tags (annotated with its CHANGELOG section) and pushes, the next one of
 # the month numbered after it; each refusal provoked on purpose — a dirty tree, another branch, an empty Unreleased,
-# a failing bump, a bump touching another file, a failing precheck — leaves the tree clean.
+# a failing bump, a bump touching another file, a failing precheck, a TERM during the bump, a remote main ahead of
+# HEAD — leaves the tree clean and pushes nothing. `make -n release` runs nothing; an Unreleased section holding only
+# headings is empty; the patch follows the month's highest numeric one, past a gap or a pre-release tag.
 set -u
+# The scratch repositories answer to no one's git configuration: a user's hooks (a commit-msg that refuses author
+# t@t) or settings (commit signing) would fail commits the test makes on purpose.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 here="$(cd "$(dirname "$0")/../.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -20,7 +25,7 @@ RELEASE_PRECHECK := \$(if \$(RED_PRECHECK),red-check,green-check)
 RELEASE_ADVISORY := advise
 include \$(SCIFORGE)/make/release.mk
 release-bump:
-	@echo "\$(VERSION)" > version.txt; \$(if \$(STRAY),echo x > other.txt;,) \$(if \$(FAIL_BUMP),exit 4,true)
+	@echo "\$(VERSION)" > version.txt; \$(if \$(STRAY),echo x > other.txt;,) \$(if \$(TERM_BUMP),kill -TERM \$\$(ps -o ppid= -p \$\$PPID);,) \$(if \$(FAIL_BUMP),exit 4,true)
 green-check:
 	@true
 red-check:
@@ -41,6 +46,19 @@ expect() { # expect <description> <wanted exit> <command...>
 }
 clean() { [ -z "$(git status --porcelain)" ] || { echo "FAIL: $1 left the tree dirty:"; git status --porcelain; fails=$((fails + 1)); git checkout -q -- .; rm -f other.txt; }; }
 year=$(date -u +%Y); month=$(date -u +%m | sed 's/^0//')
+remote_state() { git --git-dir="$work/remote.git" for-each-ref --format='%(refname) %(objectname)'; }
+untouched() { # untouched <what> <HEAD before> <local tags before> <remote refs before>
+  [ "$(git rev-parse HEAD)" = "$2" ] || { echo "FAIL: $1 moved HEAD"; fails=$((fails + 1)); }
+  [ "$(git tag -l)" = "$3" ] || { echo "FAIL: $1 changed the local tags"; fails=$((fails + 1)); }
+  [ "$(remote_state)" = "$4" ] || { echo "FAIL: $1 changed the remote"; fails=$((fails + 1)); }
+}
+
+# GNU make runs the recipe (it holds $(MAKE)) even under -n, -q, -t: release.sh must then run nothing at all.
+for flag in -n -q -t -ns; do
+  expect "make $flag release" 0 make --no-print-directory "$flag" release
+  untouched "make $flag release" "$(git rev-parse HEAD)" "" "$(remote_state)"
+  clean "make $flag release"
+done
 
 expect "a dry run passes" 0 make --no-print-directory release DRY_RUN=1
 grep -q "Releasing v$year.$month.0" out.log || { echo "FAIL: dry run's version"; fails=$((fails + 1)); }
@@ -52,7 +70,15 @@ expect "a failing bump is refused" 2 make --no-print-directory release DRY_RUN=1
 clean "a failing bump"
 expect "a bump touching another file is refused" 2 make --no-print-directory release DRY_RUN=1 STRAY=1
 grep -q "outside RELEASE_FILES: other.txt" out.log || { echo "FAIL: stray file not named"; fails=$((fails + 1)); }
-rm -f other.txt; clean "a stray bump"
+clean "a stray bump" # its stray file removed too: a refusal leaves the tree as clean as it found it
+expect "a TERM during the bump ends the release" 2 make --no-print-directory release DRY_RUN=1 TERM_BUMP=1
+grep -q "would commit" out.log && { echo "FAIL: the release went on after TERM"; fails=$((fails + 1)); }
+clean "a TERM during the bump"
+printf '# Changelog\n\n## Unreleased\n\n### Added\n\n### Fixed\n\n## 2000.1.0 — 2000-01-01\n\n- old.\n' > CHANGELOG.md
+git commit -q -am "docs: headings only"
+expect "an Unreleased section holding only headings is refused" 2 make --no-print-directory release DRY_RUN=1
+grep -q "is empty or missing" out.log || { echo "FAIL: headings alone taken for entries"; sed "s/^/    /" out.log; fails=$((fails + 1)); }
+git reset -q --hard HEAD~1
 expect "a red precheck is refused" 2 make --no-print-directory release RED_PRECHECK=1
 clean "a red precheck"
 echo dirt > version.txt
@@ -76,8 +102,27 @@ expect "an empty Unreleased is refused" 2 make --no-print-directory release DRY_
 clean "an empty Unreleased"
 awk '/^## Unreleased$/{print; print ""; print "- the second thing."; next} {print}' CHANGELOG.md > c.tmp && mv c.tmp CHANGELOG.md
 git commit -q -am "docs: second" && git push -q origin main
+
+# A remote main that moved on: the release refuses before it commits or tags, and pushes nothing.
+git clone -q -b main "$work/remote.git" "$work/other" && (cd "$work/other" && git config user.email t@t && git config user.name t \
+  && echo ahead > ahead.txt && git add ahead.txt && git commit -q -m ahead && git push -q origin main)
+before_head=$(git rev-parse HEAD); before_tags=$(git tag -l); before_remote=$(remote_state)
+expect "a remote main ahead of HEAD is refused" 2 make --no-print-directory release SKIP_PRECHECK=1
+grep -q "has commits HEAD lacks" out.log || { echo "FAIL: a remote ahead not named"; fails=$((fails + 1)); }
+untouched "a release behind its remote" "$before_head" "$before_tags" "$before_remote"
+clean "a release behind its remote"
+git pull -q --ff-only origin main
 expect "the month's next release" 0 make --no-print-directory release SKIP_PRECHECK=1 RED_PRECHECK=1
 git rev-parse -q --verify "refs/tags/v$year.$month.1" >/dev/null || { echo "FAIL: second release not .1"; fails=$((fails + 1)); }
+
+# The patch is the highest numeric one plus one: a gap (.1 then .5) and a pre-release tag (.7-rc1) are not counted.
+git tag "v$year.$month.5" && git tag "v$year.$month.7-rc1"
+awk '/^## Unreleased$/{print; print ""; print "- the third thing."; next} {print}' CHANGELOG.md > c.tmp && mv c.tmp CHANGELOG.md
+git commit -q -am "docs: third"
+expect "a dry run past a gap and a pre-release tag" 0 make --no-print-directory release DRY_RUN=1
+grep -q "Releasing v$year.$month.6 " out.log || { echo "FAIL: the patch after .5 and .7-rc1 is not .6"; sed 's/^/    /' out.log | head -3; fails=$((fails + 1)); }
+clean "a dry run past a gap"
+git tag -d "v$year.$month.5" "v$year.$month.7-rc1" >/dev/null && git reset -q --hard HEAD~1
 
 # A project whose notes are not CHANGELOG.md, whose bump writes a file into a directory, and which cuts a module's tag
 # beside its own (as REAL's Go module): the directory's new file committed, the extra tag annotated and pushed, a dry run
@@ -112,7 +157,7 @@ clean "a dry run that wrote into the notes directory"
 [ ! -e "notes/v$year.$month.0.md" ] || { echo "FAIL: the dry run left its new notes file"; fails=$((fails + 1)); }
 expect "a write outside the notes directory is refused" 2 make --no-print-directory release DRY_RUN=1 STRAY=1
 grep -q "outside RELEASE_FILES: elsewhere.txt" out.log || { echo "FAIL: stray file beside a directory not named"; fails=$((fails + 1)); }
-rm -f elsewhere.txt; clean "a stray write beside a directory"
+clean "a stray write beside a directory"
 expect "a release with a notes directory and an extra tag" 0 make --no-print-directory release
 git ls-files --error-unmatch "notes/v$year.$month.0.md" >/dev/null 2>&1 || { echo "FAIL: the new notes file was not committed"; fails=$((fails + 1)); }
 git cat-file -t "mod/v0.1.0" 2>/dev/null | grep -q tag || { echo "FAIL: extra tag not annotated"; fails=$((fails + 1)); }

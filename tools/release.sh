@@ -28,10 +28,27 @@
 # `## <version> — <date>` and leaves `## Unreleased` above, empty. The tags are annotated with that section.
 #
 # The tree is restored on any exit before the commit (a failed bump, a refused guard, an interrupted dry run): it
-# was clean when the release began, so every tracked change is the release's own.
+# was clean when the release began, so every change, tracked or not, is the release's own. A signal ends the release
+# (HUP 129, INT 130, PIPE 141, TERM 143), never only restores the tree and goes on to tag and push.
+#
+# The branch and the tags go in one atomic push, after checking that the remote's main is an ancestor of HEAD: a
+# refused branch with an accepted tag would publish a commit that is not on main.
+#
+# GNU make runs a recipe line holding $(MAKE) even under -n, -q or -t, and this script's own makes then only print:
+# it would commit, tag and push a release whose bump and prechecks never ran. Under those flags it runs nothing;
+# DRY_RUN=1 is the rehearsal.
 set -u
 
 die() { echo "release: $*" >&2; exit 1; }
+
+make_flags=${MAKEFLAGS:-}
+case "$make_flags" in
+  " "* | -*) ;;                       # no letter flags: a long option or a variable comes first
+  *) case "${make_flags%% *}" in
+       *=*) ;;                        # a variable, not the letter flags
+       *n* | *q* | *t*) echo "release: make -n/-q/-t runs nothing (MAKEFLAGS '$make_flags'); DRY_RUN=1 rehearses"; exit 0 ;;
+     esac ;;
+esac
 
 make_cmd=${RELEASE_MAKE:-make}
 notes=${RELEASE_NOTES:-CHANGELOG.md}
@@ -89,7 +106,12 @@ for workflow in $workflows; do
   [ "$state" = "not run" ] && hint=" (gh workflow run $workflow --ref $branch runs it)"
   [ "$state" = success ] || die "workflow '$workflow' is '$state' on $head: tag only a commit whose CI is green$hint"
 done
-[ -n "$dry" ] || git fetch --tags --quiet "$remote" || die "could not fetch the tags from '$remote'"
+if [ -z "$dry" ]; then
+  git fetch --quiet "$remote" main || die "could not fetch main from '$remote'"
+  git merge-base --is-ancestor FETCH_HEAD HEAD \
+    || die "'$remote' main has commits HEAD lacks (or HEAD is not on it): pull, run the gates and CI again, then release"
+  git fetch --tags --quiet "$remote" || die "could not fetch the tags from '$remote'"
+fi
 
 if [ -z "$dry" ] && [ -z "${SKIP_PRECHECK:-}" ]; then
   for target in $precheck; do
@@ -105,21 +127,29 @@ done
 year=$(date -u +%Y)
 month=$(date -u +%m | sed 's/^0//')
 today=$(date -u +%Y-%m-%d)
-patch=$(git tag -l "v$year.$month.*" | wc -l | tr -d ' ')
+# The highest patch of the month plus one, not a count of its tags: a gap (.0 and .2) or another tag of the month
+# (v….1-rc1) would otherwise name a tag that exists, or skip one.
+patch=$(git tag -l "v$year.$month.*" | sed -n "s/^v$year\.$month\.\([0-9][0-9]*\)\$/\1/p" \
+  | awk 'BEGIN{next_patch=0} $1+1 > next_patch {next_patch=$1+1} END{print next_patch}')
 version="$year.$month.$patch"
 git rev-parse -q --verify "refs/tags/v$version" >/dev/null && die "tag v$version already exists"
 
-awk '/^## Unreleased$/{f=1;next} f&&/^## /{exit 1} f&&NF{found=1;exit 0} END{if(!found)exit 1}' "$notes" \
+# An entry is a line that is not blank and not a heading: `### Added` alone describes nothing.
+awk '/^## Unreleased$/{f=1;next} f&&/^## /{exit 1} f&&NF&&!/^#/{found=1;exit 0} END{if(!found)exit 1}' "$notes" \
   || die "'## Unreleased' in $notes is empty or missing: describe the release first"
 
 committed=
-restore() {
+restore() { # the tree was clean when the release began: every change since, tracked or not, is the release's own
   [ -n "$committed" ] && return
-  git checkout -- . 2>/dev/null || true
-  git clean -fdq -- $files 2>/dev/null || true
+  git reset -q --hard HEAD 2>/dev/null || true
+  git clean -fdq 2>/dev/null || true
   rm -f "$notes.tmp"
 }
-trap restore EXIT HUP INT PIPE TERM
+trap restore EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 141' PIPE
+trap 'exit 143' TERM
 
 echo "Releasing v$version ($today)${dry:+  [DRY_RUN — no commit, tag or push]}"
 awk -v v="$version" -v d="$today" '/^## Unreleased$/{print; print ""; print "## " v " — " d; next} {print}' "$notes" \
@@ -170,5 +200,6 @@ for tag in "v$version" $extra; do
   printf '%s\n' "$body" | git tag -a --cleanup=verbatim "$tag" -F - || die "tagging $tag failed (the release commit is local, not pushed)"
 done
 # shellcheck disable=SC2086 # the extra tags are a list
-git push "$remote" HEAD "v$version" $extra || die "the push failed: the commit and tags are local; push them by hand"
+git push --atomic "$remote" HEAD "v$version" $extra \
+  || die "the push failed and pushed nothing (atomic): the commit and tags are local; push them together by hand"
 echo "release: v$version${extra:+ and $(echo $extra)} pushed"

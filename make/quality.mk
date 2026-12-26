@@ -13,7 +13,8 @@
 # reset first and judged last, say).
 #
 # `coverage-gate` is a step a project may list: it runs QUALITY_COVERAGE (a target that prints llvm-cov's
-# report) and requires its TOTAL line at 100 % on every dimension (regions, functions, lines, branches).
+# report) and requires its TOTAL line at 100 % on every dimension (regions, functions, lines, branches), each
+# with nothing missed: 1 line missed of 20 500 prints 100.00 % too.
 
 QUALITY_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))..)
 
@@ -39,11 +40,13 @@ check-release: ## [gates] Before each release: every tier, QUALITY_RELEASE last
 	@$(QUALITY_RUN) release $(QUALITY_BUILD) "$(MAKE)" $(QUALITY_FIRST) $(QUALITY_COMMIT) $(QUALITY_PUSH) $(QUALITY_RELEASE) $(QUALITY_LAST)
 
 # The flag, not a bare exit in awk's main block: END's exit overrides it, and a gate that once did so accepted
-# coverage below 100 % without a word.
+# coverage below 100 % without a word. Each percentage must read 100.00 % and the count before it, the missed one,
+# be 0: the percentage alone rounds a few missed lines of many up to 100.00 %.
 coverage-gate: ## [gates] QUALITY_COVERAGE, its TOTAL at 100 % on every dimension
 	@mkdir -p $(QUALITY_BUILD)
 	@$(MAKE) --no-print-directory $(QUALITY_COVERAGE) > $(QUALITY_BUILD)/coverage.log 2>&1; status=$$?; \
 	  cat $(QUALITY_BUILD)/coverage.log; exit $$status
-	@awk '/^TOTAL/{seen=1; if (gsub(/100\.00%/, "&") != 4) bad=1} END{exit (seen && !bad) ? 0 : 1}' $(QUALITY_BUILD)/coverage.log \
+	@awk '/^TOTAL/{seen=1; n=0; for (i=2; i<=NF; i++) if ($$i ~ /%$$/) {n++; if ($$i != "100.00%" || $$(i-1) != "0") bad=1}; if (n != 4) bad=1} \
+	  END{exit (seen && !bad) ? 0 : 1}' $(QUALITY_BUILD)/coverage.log \
 	  || { echo "coverage-gate: coverage is below 100 % on some dimension (or no TOTAL line) -- see above"; exit 1; }
 	@echo "coverage-gate: 100 % on every dimension"

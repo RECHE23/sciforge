@@ -14,10 +14,28 @@
 # A gate whose tree moved under it has judged nothing: early steps read one tree, late steps another. The
 # tier records HEAD and `git status --porcelain` before its first step and compares them after its last; a
 # difference voids the verdict (exit 1), whatever the steps said. HEAD belongs in the record because the
-# likeliest change during a long gate is a commit, which leaves the porcelain as clean as it found it.
+# likeliest change during a long gate is a commit, which leaves the porcelain as clean as it found it; so does the
+# hash of `git diff HEAD`, because a gate usually runs on a tree already modified, whose porcelain line (` M f`)
+# a second edit leaves the same. Untracked files are not hashed: a gate whose log goes into the tree would void
+# itself.
+#
+# A signal ends the tier (INT 130, TERM 143, HUP 129) and frees its lock: a tier that went on would run its
+# remaining steps unlocked and could print PASS.
+#
+# GNU make runs a recipe line holding $(MAKE) even under -n, -q or -t, and the steps' own makes then only print:
+# such a tier would pass having run nothing. Under those flags it says so and runs nothing (exit 0).
 #
 # Exit status: 0 when every step passed on a still tree, 1 otherwise; 2 for a usage error.
 set -u
+
+make_flags=${MAKEFLAGS:-}
+case "$make_flags" in
+  " "* | -*) ;;                       # no letter flags: a long option or a variable comes first
+  *) case "${make_flags%% *}" in
+       *=*) ;;                        # a variable, not the letter flags
+       *n* | *q* | *t*) echo "run-gate: make -n/-q/-t runs nothing (MAKEFLAGS '$make_flags'): no gate ran."; exit 0 ;;
+     esac ;;
+esac
 
 if [ "$#" -lt 4 ]; then
   echo "usage: run-gate.sh <tier> <build-dir> <make> <step>..." >&2
@@ -44,11 +62,15 @@ if ! mkdir "$lock" 2>/dev/null; then
   fi
 fi
 echo $$ > "$lock/pid"
-trap 'rm -rf "$lock" 2>/dev/null || true' EXIT INT TERM
+trap 'rm -rf "$lock" 2>/dev/null || true' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 snapshot() {
   git rev-parse HEAD 2>/dev/null
   git status --porcelain 2>/dev/null
+  git diff HEAD --binary 2>/dev/null | git hash-object --stdin 2>/dev/null
 }
 before="$(snapshot)"
 

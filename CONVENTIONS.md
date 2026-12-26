@@ -79,7 +79,8 @@ in its Makefile, after listing its own make targets in three variables.
 A step is a make target (one that needs arguments is a target of its own, so that `make <step>` reproduces it);
 `QUALITY_FIRST` and `QUALITY_LAST` run at the start and the end of every tier.
 The tiers run fail-fast and print each step's time; they take one lock per tree and refuse a second gate while the
-first lives, and a gate whose `HEAD` or working tree moved while it ran reports its verdict void. A check moves
+first lives, and a gate whose `HEAD` or working tree moved while it ran (a file already modified edited again
+included) reports its verdict void; a signal ends it, and `make -n` runs no gate at all. A check moves
 between tiers when its cost or its catch rate says so; none leaves every tier without the maintainer's word.
 
 ## Releasing (`make/release.mk`)
@@ -90,8 +91,10 @@ files its version lives in (`RELEASE_FILES`), the target that writes a version i
 included) and the workflows that must
 be green on the commit tagged (`RELEASE_CI`, default `CI`). `CHANGELOG.md` keeps a `## Unreleased` section at its
 top, written as the work lands; `make release` refuses an empty one, files it under `## <version> — <date>`,
-annotates the tag with it, commits the bump as `release: v<version>` and pushes both. `make release DRY_RUN=1`
-rehearses every step and leaves the tree as it found it. The maintainer runs `make release`: publishing is theirs.
+annotates the tag with it, commits the bump as `release: v<version>` and pushes both in one atomic push, refusing
+first when the remote's `main` has commits HEAD lacks. The patch is the month's highest plus one; a section holding
+only headings is empty. `make release DRY_RUN=1` rehearses every step and leaves the tree as it found it; `make -n
+release` runs nothing, and a signal ends the release. The maintainer runs `make release`: publishing is theirs.
 A project whose notes are not `CHANGELOG.md` names them (`RELEASE_NOTES`); a directory in `RELEASE_FILES` (ending in
 `/`) lets the bump write files there, a release's own notes say; `RELEASE_EXTRA_TAGS` names a target that prints tags
 to cut beside `v<version>` on the release commit, a bound module's; `RELEASE_TAG_BODY` one that prints the tags'

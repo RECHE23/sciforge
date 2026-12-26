@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Self-test of tools/run-gate.sh and make/quality.mk, in a scratch git repository: every verdict the tiers can
-# give, each provoked on purpose — a pass, a red step stopping the rest, a tree edited or committed mid-gate, a
-# live lock refused, a dead holder's lock reclaimed, a lock without a pid refused, the tiers' step order, and
-# coverage-gate's 100 % rule both ways.
+# give, each provoked on purpose — a pass, a red step stopping the rest, a tree edited or committed mid-gate (an
+# already modified file edited again included), a gate killed mid-step, a live lock refused, a dead holder's lock
+# reclaimed, a lock without a pid refused, `make -n` running nothing, the tiers' step order, and coverage-gate's
+# 100 % rule both ways (a missed line that rounds to 100.00 % included).
 set -u
+# The scratch repositories answer to no one's git configuration: a user's hooks (a commit-msg that refuses author
+# t@t) or settings (commit signing) would fail commits the test makes on purpose.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 here="$(cd "$(dirname "$0")/../.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -24,10 +28,12 @@ red:
 	@echo "ran red" >> order.log; exit 3
 edit:
 	@echo x >> tracked.txt
+slow:
+	@echo "ran slow" >> order.log; sleep 2
 commit:
 	@echo y >> tracked.txt; git add tracked.txt; git commit -q -m mid
 fake-coverage:
-	@printf 'TOTAL  10  0  100.00%%  5  0  100.00%%  20  0  %s  8  0  100.00%%\n' "\$(LINES)"; exit \$(SUITE)
+	@printf 'TOTAL  10  0  100.00%%  5  0  100.00%%  20500  %s  %s  8  0  100.00%%\n' "\$(or \$(MISSED),0)" "\$(LINES)"; exit \$(SUITE)
 MK
 printf 'order.log\nbuild/\n' > .gitignore
 echo base > tracked.txt
@@ -51,6 +57,34 @@ grep -q "TREE CHANGED" out.log || { echo "FAIL: edit not reported"; fails=$((fai
 git checkout -q -- tracked.txt
 expect "a commit mid-gate voids it" 1 gate t build make commit
 grep -q "TREE CHANGED" out.log || { echo "FAIL: commit not reported"; fails=$((fails + 1)); }
+echo before >> tracked.txt
+expect "an already modified file edited again mid-gate voids it" 1 gate t build make ok-a edit
+grep -q "TREE CHANGED" out.log || { echo "FAIL: a second edit to a modified file not reported"; fails=$((fails + 1)); }
+git checkout -q -- tracked.txt
+
+# TERM mid-step: the tier ends (143) once the step returns, runs no later step, and leaves no lock.
+rm -f order.log
+bash "$here/tools/run-gate.sh" t build make slow ok-a > out.log 2>&1 & # not gate(): $! must be the tier itself
+killed=$!
+for _ in $(seq 50); do grep -q "ran slow" order.log 2>/dev/null && break; sleep 0.1; done
+kill -TERM "$killed"
+wait "$killed"
+got=$?
+[ "$got" -eq 143 ] || { echo "FAIL: a gate killed mid-step exited $got, wanted 143"; sed 's/^/    /' out.log; fails=$((fails + 1)); }
+grep -q "ran ok-a" order.log && { echo "FAIL: a step ran after TERM"; fails=$((fails + 1)); }
+grep -q "PASS" out.log && { echo "FAIL: a killed gate printed PASS"; fails=$((fails + 1)); }
+[ ! -e build/.gate.lock ] || { echo "FAIL: a killed gate left its lock"; fails=$((fails + 1)); }
+
+# make -n (-q, -t) runs a recipe holding $(MAKE) anyway: the tier must run nothing, and never print PASS.
+for flag in -n -q -t -ns; do
+  rm -f order.log
+  expect "make $flag check-commit runs nothing" 0 make --no-print-directory "$flag" check-commit
+  [ ! -e order.log ] || { echo "FAIL: make $flag check-commit ran a step"; fails=$((fails + 1)); }
+  grep -q "PASS" out.log && { echo "FAIL: make $flag check-commit printed PASS"; fails=$((fails + 1)); }
+done
+rm -f order.log
+expect "a variable whose value holds n, q and t still runs the tier" 0 make --no-print-directory check-commit FOO=nqt
+grep -q "check-commit: PASS" out.log || { echo "FAIL: FOO=nqt mistaken for make -n"; fails=$((fails + 1)); }
 
 mkdir -p build/.gate.lock
 sleep 30 &
@@ -78,6 +112,7 @@ expect "check-commit runs first, commit, last" 0 make --no-print-directory check
 expect "coverage-gate passes at 100 %" 0 make --no-print-directory coverage-gate LINES=100.00% SUITE=0
 expect "coverage-gate fails when the suite fails at 100 % (make: 2)" 2 make --no-print-directory coverage-gate LINES=100.00% SUITE=1
 expect "coverage-gate fails below 100 % (make: 2)" 2 make --no-print-directory coverage-gate LINES=99.98% SUITE=0
+expect "coverage-gate fails on a missed line that rounds to 100.00 % (make: 2)" 2 make --no-print-directory coverage-gate LINES=100.00% MISSED=1 SUITE=0
 expect "coverage-gate fails without a TOTAL line (make: 2)" 2 make --no-print-directory coverage-gate QUALITY_COVERAGE=ok-a SUITE=0
 
 if [ "$fails" -ne 0 ]; then echo "run-gate selftest: $fails FAILED"; exit 1; fi
