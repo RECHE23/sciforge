@@ -29,10 +29,12 @@
 set -u
 
 make_flags=${MAKEFLAGS:-}
-case "$make_flags" in
-  " "* | -*) ;;                       # no letter flags: a long option or a variable comes first
-  *) case "${make_flags%% *}" in
-       *=*) ;;                        # a variable, not the letter flags
+# The letter flags are MAKEFLAGS' first word: bare in GNU make 4 ("n", " --opt" when there are none), after a dash in
+# 3.81, macOS's make ("-n", "--opt" when there are none).
+flags_word=${make_flags%% *}
+case "$flags_word" in
+  "" | --* | *=*) ;;                  # no letter flags: a long option or a variable comes first
+  *) case "${flags_word#-}" in
        *n* | *q* | *t*) echo "run-gate: make -n/-q/-t runs nothing (MAKEFLAGS '$make_flags'): no gate ran."; exit 0 ;;
      esac ;;
 esac

@@ -10,8 +10,9 @@ version it cuts and refuses an empty one.
 ### Fixed
 - **`make -n release` released for good** (audit F-01): GNU make runs a recipe line holding `$(MAKE)` even under
   `-n`, `-q` or `-t`, so `release.sh` committed, tagged and pushed while its own makes only printed (the bump and the
-  prechecks never ran). `release.sh` and `run-gate.sh` now run nothing under those flags; `make -n check-push` no
-  longer prints `PASS` having run nothing. `DRY_RUN=1` remains the rehearsal.
+  prechecks never ran). `release.sh` and `run-gate.sh` now run nothing under those flags, with GNU make 4 as with
+  macOS's 3.81 (which writes the letter flags after a dash: `-n`); `make -n check-push` no longer prints `PASS` having
+  run nothing. `DRY_RUN=1` remains the rehearsal.
 - **A refused branch push still published the tag** (F-02): the release now refuses when the remote's `main` has
   commits HEAD lacks, and pushes the branch and its tags with `git push --atomic`.
 - **A signal did not stop the gate or the release** (F-05): their traps cleaned up and went on, so a gate sent TERM
