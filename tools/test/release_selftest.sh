@@ -55,7 +55,9 @@ untouched() { # untouched <what> <HEAD before> <local tags before> <remote refs 
 
 # GNU make runs the recipe (it holds $(MAKE)) even under -n, -q, -t: release.sh must then run nothing at all.
 for flag in -n -q -t -ns; do
-  expect "make $flag release" 0 make --no-print-directory "$flag" release
+  want=0; [ "$flag" = -q ] && want=1 # make -q answers "not up to date" itself: 1 from make 3.81, 0 from make 4
+  make --no-print-directory "$flag" release > out.log 2>&1; got=$?
+  [ "$got" -eq 0 ] || [ "$got" -eq "$want" ] || { echo "FAIL: make $flag release exited $got"; sed 's/^/    /' out.log; fails=$((fails + 1)); }
   untouched "make $flag release" "$(git rev-parse HEAD)" "" "$(remote_state)"
   clean "make $flag release"
 done

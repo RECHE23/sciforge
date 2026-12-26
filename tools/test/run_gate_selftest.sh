@@ -78,7 +78,9 @@ grep -q "PASS" out.log && { echo "FAIL: a killed gate printed PASS"; fails=$((fa
 # make -n (-q, -t) runs a recipe holding $(MAKE) anyway: the tier must run nothing, and never print PASS.
 for flag in -n -q -t -ns; do
   rm -f order.log
-  expect "make $flag check-commit runs nothing" 0 make --no-print-directory "$flag" check-commit
+  want=0; [ "$flag" = -q ] && want=1 # make -q answers "not up to date" itself: 1 from make 3.81, 0 from make 4
+  make --no-print-directory "$flag" check-commit > out.log 2>&1; got=$?
+  [ "$got" -eq 0 ] || [ "$got" -eq "$want" ] || { echo "FAIL: make $flag check-commit exited $got"; sed 's/^/    /' out.log; fails=$((fails + 1)); }
   [ ! -e order.log ] || { echo "FAIL: make $flag check-commit ran a step"; fails=$((fails + 1)); }
   grep -q "PASS" out.log && { echo "FAIL: make $flag check-commit printed PASS"; fails=$((fails + 1)); }
 done
@@ -97,7 +99,10 @@ for flags in "-n" " --no-print-directory -n" " --no-print-directory -ns" "-wq" "
   [ ! -e order.log ] || { echo "FAIL: MAKEFLAGS '$flags' ran a step"; fails=$((fails + 1)); }
   grep -q "PASS" out.log && { echo "FAIL: MAKEFLAGS '$flags' printed PASS"; fails=$((fails + 1)); }
 done
-for flags in "-w" "--no-print-directory" " -- FOO=nqt" " -j4" "s -I/tmp -Otarget -- X=1" "s -Otarget -I/nqt" " --no-print-directory -I /nqt" "-- X=-n"; do
+still=("-w" "--no-print-directory" " -- FOO=nqt" " -j4" " --no-print-directory -I /nqt" "-- X=-n")
+# Only make 4 writes -Otarget; make 3.81, which has no -O, would read it as a cluster holding -t in the steps' makes.
+make --version 2>/dev/null | head -n 1 | grep -q 'Make [4-9]' && still+=("s -I/tmp -Otarget -- X=1" "s -Otarget -I/nqt")
+for flags in "${still[@]}"; do
   expect "MAKEFLAGS '$flags' still runs the tier" 0 env MAKEFLAGS="$flags" bash "$here/tools/run-gate.sh" t build make ok-a
   grep -q "check-t: PASS" out.log || { echo "FAIL: MAKEFLAGS '$flags' mistaken for make -n"; fails=$((fails + 1)); }
 done
