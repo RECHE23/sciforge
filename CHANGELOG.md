@@ -7,6 +7,8 @@ version it cuts and refuses an empty one.
 
 ## Unreleased
 
+## 2026.12.0 — 2026-12-26
+
 ### Fixed
 - **A dry run skipped the check against the remote** (F-34): `DRY_RUN=1` now fetches the remote's `main` and tags
   and refuses a HEAD behind it, as the release does, so it also numbers the version from the remote's tags. Only the
