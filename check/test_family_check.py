@@ -58,7 +58,7 @@ CASES = [
     ("Q9", "SciLex", None, drop("python/scilex/py.typed"), "py.typed"),
     ("Q10", "LogicAL", None, sub("CMakeLists.txt", 'SCIFORGE_TAG "v2026.12.0"', 'SCIFORGE_TAG "v2026.9.0"'), "SCIFORGE_TAG"),
     ("Q11", "LogicAL", None, sub("CMakeLists.txt", "SameMinorVersion", "SameMajorVersion"), "COMPATIBILITY"),
-    ("Q11", "REAL", sub(YEAR, "first release of a month", "first release of a year"), sub(YEAR, "first release of a year", "first release of a month"), "policy"),
+    ("Q11", "REAL", None, sub(YEAR, "first release of a year", "first release of a month"), "policy"),
     ("Q12", "REAL", None, sub("include/real/version.hpp", r"#\s*error", "#warning"), "standard"),
     ("Q13", "NumericAL", None, sub("MANIFEST.in", " NOTICE", ""), "sdist"),
     ("Q14", "REAL", None, sub("Makefile", "^check-layers:", "layers:"), "check-layers"),
