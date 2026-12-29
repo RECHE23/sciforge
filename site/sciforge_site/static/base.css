@@ -1,0 +1,20 @@
+/* What every site of the family has alike: the faces, the white sheets, the lift under them. The colours are each project's own, under these
+   names, in its _static/signal.css, light and dark: --paper --surface --band --ink --soft --rule (greys nearly without a hue), --go
+   --go-soft --on-go (the signal: what acts) and --pencil --pencil-soft (what is wrong: the same red pencil on every site). */
+@font-face { font-family: "Spline Sans"; src: url("fonts/spline-sans.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Spline Sans Mono"; src: url("fonts/spline-sans-mono.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+html {
+  --face: "Spline Sans", system-ui, sans-serif;
+  --mono: "Spline Sans Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sheet: #ffffff;
+  --on-go: #ffffff;
+  --pencil: #b83a28;
+  --pencil-soft: #f8e6e2;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --pencil: #f39a84;
+  --pencil-soft: #321c17;
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -14px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}

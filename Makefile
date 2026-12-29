@@ -20,7 +20,7 @@ endif
 # CMake builds land there too) — those are not ours to format.
 FORMAT_FILES := $(shell find include tests examples -name build -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print)
 
-.PHONY: all build test format format-check lint lint-binding lint-config binding-selftest-gpp bench-selftest corpus-selftest framework-selftest bench-cpp-selftest quality-selftest release-selftest pins-selftest clean release release-bump test-ecosystem sync-core-selftest family-check family-selftest help
+.PHONY: all build test format format-check lint lint-binding lint-config binding-selftest-gpp bench-selftest corpus-selftest framework-selftest bench-cpp-selftest quality-selftest release-selftest pins-selftest clean release release-bump test-ecosystem sync-core-selftest site-selftest family-check family-selftest help
 
 PYTHON ?= python3
 
@@ -28,7 +28,7 @@ include lint/misra.mk
 
 # The verification tiers every SciForge project shares (make/quality.mk), SciForge's own steps in them.
 QUALITY_COMMIT := format-check test quality-selftest release-selftest pins-selftest sync-core-selftest
-QUALITY_PUSH   := lint lint-config framework-selftest bench-selftest corpus-selftest bench-cpp-selftest binding-selftest-gpp
+QUALITY_PUSH   := lint lint-config framework-selftest bench-selftest corpus-selftest bench-cpp-selftest binding-selftest-gpp site-selftest
 include make/quality.mk
 
 .DEFAULT_GOAL := help
@@ -49,6 +49,7 @@ help:
 	@echo "  make bench-cpp-selftest  Build the C++ collector selftest (clang+g++) + Python round-trip"
 	@echo "  make quality-selftest  Self-test the verification tiers (tools/run-gate.sh, make/quality.mk)"
 	@echo "  make release-selftest  Self-test the shared release (tools/release.sh, make/release.mk)"
+	@echo "  make site-selftest  Build examples/site_consumer with the sites' extension (site/), every warning fatal"
 	@echo "  make check-commit  Before each commit: format, self-tests, the tiers' and the release's self-tests"
 	@echo "  make check-push    Before each push: the above, lint, MISRA base, every self-test"
 	@echo "  make clean         Remove build artifacts"
@@ -69,6 +70,15 @@ test: build
 # core/'s headers, copied into the libraries (tools/sync_core.py).
 sync-core-selftest:
 	@bash tools/test/sync_core_selftest.sh
+
+# The documentation sites' extension (site/), on a small site. Its pinned toolchain goes into build/, never into the system's Python;
+# SPHINXBUILD names another.
+SITE_VENV   := $(BUILD)/.venv-site
+SPHINXBUILD ?= $(SITE_VENV)/bin/sphinx-build
+site-selftest:
+	@test "$(SPHINXBUILD)" != "$(SITE_VENV)/bin/sphinx-build" || test $(SITE_VENV)/installed -nt site/requirements.txt \
+	  || { $(PYTHON) -m venv $(SITE_VENV) && $(SITE_VENV)/bin/pip install -q -r site/requirements.txt && touch $(SITE_VENV)/installed; }
+	@SPHINXBUILD="$(SPHINXBUILD)" bash tools/test/site_selftest.sh
 
 # The projects, side by side in FAMILY_ROOT under their repositories' names, against CONVENTIONS.md; and each rule shown to fail.
 FAMILY_ROOT ?= ..

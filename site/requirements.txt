@@ -1,0 +1,8 @@
+# The Sphinx toolchain sciforge_site is tested with (make site-selftest), exact as in each project's docs/requirements.txt: a site
+# builds the same on every machine. Raise a pin here first, then in the projects. Install it into an environment of its own.
+sphinx==9.1.0
+pydata-sphinx-theme==0.20.0
+myst-parser==5.1.0
+breathe==4.36.0
+sphinx-design==0.7.0
+sphinx-copybutton==0.5.2

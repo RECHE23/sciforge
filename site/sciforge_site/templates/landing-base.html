@@ -1,0 +1,69 @@
+<!doctype html>
+{#- The frame of every home page, rendered to index.html (sciforge_site): a page of its own, which does not extend the
+    theme's layout. A project's landing.html extends it and fills `main`; title, summary and card_* are said there. -#}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="description" content="{{ summary }}">
+<script>
+  (function () {
+    var mode = null;
+    try { mode = localStorage.getItem("mode"); } catch (refused) { /* no storage: the system's theme */ }
+    var dark = mode === "dark" || (mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.mode = mode === "dark" || mode === "light" ? mode : "auto";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
+<link rel="canonical" href="{{ site }}">
+<link rel="icon" href="{{ pathto('_static/favicon.svg', 1) }}" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ site }}">
+<meta property="og:title" content="{{ card_title }}">
+<meta property="og:description" content="{{ card_text }}">
+{%- if has_card %}
+<meta property="og:image" content="{{ site }}_static/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+{%- endif %}
+<link rel="preload" href="{{ pathto('_static/fonts/spline-sans.woff2', 1) }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ pathto('_static/fonts/spline-sans-mono.woff2', 1) }}" as="font" type="font/woff2" crossorigin>
+{%- for sheet in ['base', 'signal', 'family', 'landing'] + (['rich'] if palette else []) + sheets|default([]) %}
+<link rel="stylesheet" href="{{ pathto('_static/' + sheet + '.css', 1) }}">
+{%- endfor %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="name" href="{{ pathto('index') }}">{{ named }}</a>
+    <nav aria-label="Site">
+      {%- for title, page in landing_nav %}
+      <a href="{{ pathto(page) }}">{{ title }}</a>
+      {%- endfor %}
+    </nav>
+    <div class="tools">
+      <form action="{{ pathto('search') }}" role="search"><input type="search" name="q" placeholder="Search the docs" aria-label="Search the docs"></form>
+      <a class="version" href="{{ repository }}/blob/main/CHANGELOG.md" title="What changed">v{{ version }}</a>
+      <button type="button" id="theme" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g class="auto"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></g><g class="light" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g><path class="dark" d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+      <a class="icon" href="{{ repository }}" aria-label="GitHub"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.550-.170.550-.380 0-.190-.010-.820-.010-1.490-2.010.370-2.530-.490-2.690-.940-.090-.230-.480-.940-.820-1.130-.280-.150-.680-.520-.010-.530.630-.010 1.080.580 1.230.820.720 1.210 1.870.870 2.330.660.070-.520.280-.870.510-1.070-1.780-.2-3.640-.890-3.640-3.950 0-.870.310-1.590.820-2.150-.080-.2-.360-1.020.080-2.120 0 0 .670-.210 2.200.820a7.600 7.600 0 0 1 4 0c1.530-1.040 2.200-.820 2.200-.820.440 1.100.160 1.920.080 2.120.510.560.820 1.270.820 2.150 0 3.070-1.870 3.750-3.650 3.950.290.250.540.730.540 1.480 0 1.070-.010 1.930-.010 2.200 0 .210.150.460.550.380A8.010 8.010 0 0 0 16 8c0-4.420-3.580-8-8-8z"/></svg></a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    {% include "footer-family.html" %}
+  </div>
+</footer>
+{%- for script in scripts|default([]) + ['landing'] %}
+<script src="{{ pathto('_static/' + script + '.js', 1) }}"></script>
+{%- endfor %}
+</body>
+</html>

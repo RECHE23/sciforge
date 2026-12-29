@@ -1,0 +1,17 @@
+{%- extends "landing-base.html" -%}
+{%- import "landing-parts.html" as parts with context -%}
+{%- set title = "ExampleAL" -%}
+{%- set summary = "The site the self-test builds." -%}
+{%- set card_title = "ExampleAL" -%}
+{%- set card_text = "The site the self-test builds." -%}
+{% block main %}
+<section class="hero wrap">
+  <div><p class="kind">C++20</p><h1>A small site.</h1></div>
+  <div class="panel">{{ parts.install('pip', 'pip install example-al', 'the command', prompt=true) }}</div>
+</section>
+<section class="wrap">{{ parts.tabs(snippets) }}</section>
+<section class="wrap wash"><div class="charts">{{ parts.chart(figure, 'the other, 1×') }}</div></section>
+{%- if palette %}
+<section class="wrap">{{ parts.tiles(subjects) }}</section>
+{%- endif %}
+{% endblock %}

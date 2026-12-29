@@ -106,6 +106,12 @@ workflow names a clang-tidy version other than through `lint/misra.mk`.
 Resolve the path the same way as the headers — a sibling `../sciforge/lint` locally,
 or the pinned FetchContent checkout in CI.
 
+## Documentation sites
+
+`site/` holds what the libraries' documentation sites have in common, a Sphinx extension that a project's `docs/site/conf.py` reads from
+the sibling checkout: [site/README.md](site/README.md) says what is here and what stays in the project. `make site-selftest` builds a
+small site with it (`examples/site_consumer/`).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

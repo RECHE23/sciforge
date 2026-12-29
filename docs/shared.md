@@ -27,6 +27,7 @@ Cost: S is a day's work or less for an agent's session, M a few sessions, with t
 | 9 | What an absent oracle does | `LogicAL/fuzz/oracles.py`; AlgebraicAL and NumericAL exit 0 | `python/sciforge/fuzz` | S | nothing |
 | 10 | The correctness record | written by hand in three projects; REAL's stops at 2026.10.16, though 2026.12.0 corrects wrong matches | `release.mk`: refuses a release whose correctness entries are not in the record | S | a record that is true |
 | 11 | `family_check.py` | new | `check/`, nightly on all, `check-push` on one | S | nothing |
+| 13 | The documentation sites: faces, inner pages, the home page's frame and parts, the foot, tables and examples read from files | NumericAL's `docs/site`, on its January branch; REAL has its own, SciLex 15 lines of style, LogicAL and AlgebraicAL none | `site/`, a Sphinx extension; the colours, the words and the demonstration stay in each project (`site/README.md`) | S per library | sites that read as one family |
 
 ## Copied into each library, from one source
 
@@ -55,4 +56,5 @@ The root files that tools read in place (`.clang-tidy`, 92 to 100 % alike; `.git
 ## Order
 
 11 and 12 first: the check shows the rest, and the copied headers settle the errors before more code throws. Then 1 and 2, which correct behaviour. Then 3 to
-10, one project at a time, the youngest first.
+10, one project at a time, the youngest first. 13 goes on its own: LogicAL, NumericAL once its January release is out, SciLex, AlgebraicAL when it
+reaches Alpha, then REAL.

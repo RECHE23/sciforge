@@ -1,0 +1,28 @@
+{#- The foot of every page, the home page's and the inner ones' (sciforge_site): the site, the package, the project, and the libraries
+    beside it (family.py). A page the site does not have is not named. -#}
+<nav class="family" aria-label="Site, project and family">
+  <div><h2>Documentation</h2><ul>
+    {%- for title, page in [('Get started', 'getting-started'), ('Guides', 'guide/index'), ('Python reference', 'reference/python'), ('C++ reference', 'reference/cpp')] if has_page(page) %}
+    <li><a href="{{ pathto(page) }}">{{ title }}</a></li>
+    {%- endfor %}
+  </ul></div>
+  <div><h2>Package</h2><ul>
+    <li><a href="https://pypi.org/project/{{ package }}/">PyPI</a></li>
+    <li><a href="{{ repository }}/releases">Releases</a></li>
+    <li><a href="{{ repository }}/blob/main/CHANGELOG.md">Changelog</a></li>
+    <li><a href="{{ repository }}/blob/main/LICENSE">MIT license</a></li>
+  </ul></div>
+  <div><h2>Project</h2><ul>
+    <li><a href="{{ repository }}">GitHub</a></li>
+    <li><a href="{{ repository }}/issues">Report a wrong answer</a></li>
+    {%- for title, page in [('Developer', 'developer/index'), ('Performance', 'performance')] if has_page(page) %}
+    <li><a href="{{ pathto(page) }}">{{ title }}</a></li>
+    {%- endfor %}
+  </ul></div>
+  <div><h2>SciForge libraries</h2><ul>
+    {%- for library in libraries %}
+    <li{% if palette %} style="--dot: {{ library.colour }}"{% endif %}>{% if library.here %}<a href="{{ pathto('index') }}">{{ library.name }}</a>{% elif library.url %}<a href="{{ library.url }}">{{ library.name }}</a>{% else %}{{ library.name }}{% endif %}, {{ library.what }}</li>
+    {%- endfor %}
+  </ul></div>
+</nav>
+<p class="foot-end"><span>© 2026 René Chenard</span><span>{{ motto }} · v{{ version }}</span></p>

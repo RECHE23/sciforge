@@ -1,0 +1,41 @@
+{#- What the home pages have in common inside their frame: the box a command is copied from, the examples under tabs, the bars, and,
+    for a site in several colours, the tiles. A row or an example with a `hue`, 1 to 6, takes that pair of the palette. -#}
+{%- set copy_icon %}<svg class="sheets" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><svg class="tick" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.500l5.500 5.500L20 7"/></svg>{% endset -%}
+
+{% macro install(id, text, what, prompt=false) -%}
+<div class="install">{% if prompt %}<span class="line"><span class="prompt" aria-hidden="true">$</span><code id="{{ id }}">{{ text|e }}</code></span>{% else %}<code id="{{ id }}">{{ text|e }}</code>{% endif %}<button type="button" class="copy" data-copy="{{ id }}" aria-label="Copy {{ what }}" title="Copy" hidden>{{ copy_icon }}</button></div>
+{%- endmacro %}
+
+{% macro tabs(snippets) -%}
+  <div class="code">
+    <div class="tabs" role="tablist" aria-label="Language">
+      {%- for snippet in snippets %}
+      <button type="button" role="tab"{% if snippet.hue %} class="hue-{{ snippet.hue }}"{% endif %} id="tab-{{ loop.index }}" aria-controls="panel-{{ loop.index }}" aria-selected="{{ 'true' if loop.first else 'false' }}"{% if not loop.first %} tabindex="-1"{% endif %}>{{ snippet.title }}</button>
+      {%- endfor %}
+      <button type="button" class="copy" id="copy" aria-label="Copy the example" title="Copy" hidden>{{ copy_icon }}</button>
+    </div>
+    {%- for snippet in snippets %}
+    <div role="tabpanel" id="panel-{{ loop.index }}" aria-labelledby="tab-{{ loop.index }}" data-code="{{ snippet.code|e }}" tabindex="0"{% if not loop.first %} hidden{% endif %}>{{ snippet.html }}{% if snippet.output %}<pre class="output" aria-label="What it prints">{{ snippet.output|e }}</pre>{% endif %}</div>
+    {%- endfor %}
+  </div>
+{%- endmacro %}
+
+{% macro chart(figure, one) -%}
+    <figure class="chart card">
+      <figcaption><strong>{{ figure.name }}</strong><br>{{ figure.detail }}</figcaption>
+      <ul>
+        <li class="axis" aria-hidden="true"><span></span><span class="track" data-one="{{ one }}"><span class="less">faster</span></span><span></span></li>
+        {%- for row in figure.rows %}
+        <li{% if row.hue %} class="hue-{{ row.hue }}"{% endif %}><span class="op">{{ row.name }}{% if row.note %}<small>{{ row.note }}</small>{% endif %}</span><span class="track"><span class="fill{% if row.ratio > 1 %} over{% endif %}" style="width:{{ '%.1f' % ([row.ratio, 1.5]|min / 1.5 * 100) }}%"></span></span><span class="value">{{ '%.2f' % row.ratio }}×</span></li>
+        {%- endfor %}
+      </ul>
+    </figure>
+{%- endmacro %}
+
+{% macro tiles(rows) -%}
+  <ul class="tiles">
+    {%- for row in rows %}
+    <li class="hue-{{ row.hue }}"><a href="{{ pathto(row.page) }}">{{ row.take }}</a><p>{{ row.what }}</p><p class="known">{{ row.known }}</p></li>
+    {%- endfor %}
+  </ul>
+{%- endmacro %}

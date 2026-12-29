@@ -94,6 +94,8 @@ jobs:
         run: bash tools/check-pins.sh --self-test
       - name: Harness failure oracle, bench/corpus substrates, bench round trip, g++ binding
         run: make framework-selftest bench-selftest corpus-selftest bench-cpp-selftest binding-selftest-gpp PYTHON=python
+      - name: The documentation sites' extension, on a small site
+        run: make site-selftest PYTHON=python
 
   # Self-test on Windows / MSVC, driven straight through CMake (bash ships on the
   # Windows runner; --config/-C Release cover the multi-config MSVC generator).

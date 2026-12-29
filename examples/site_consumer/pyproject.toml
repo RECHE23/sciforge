@@ -1,0 +1,4 @@
+# A project as sciforge_site reads one: its version is the site's.
+[project]
+name = "example-al"
+version = "2026.1.0"

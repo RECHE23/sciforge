@@ -18,6 +18,10 @@ version it cuts and refuses an empty one.
   `check/family.toml` holds the accepted exceptions with their reasons. The nightly run reports it, failing nothing.
 - **`core/error.hpp` and `core/floating_point.hpp`, and `tools/sync_core.py`**, which copies them into a library under its own
   namespace, and refuses a copy that differs, without the network. The library needs SciForge neither to compile nor to run.
+- **`site/`, what the libraries' documentation sites share**: a Sphinx extension, `sciforge_site`, with the theme, the home page's
+  frame and its parts, the foot, and the tables and examples read from a project's files. A project builds with it from its pinned
+  SciForge and keeps its colours, its words and its demonstration. `sciforge_palette` gives a site six colours for its subjects and
+  five for the states of an answer, each state with a sign. `make site-selftest` builds `examples/site_consumer` with it.
 
 ### Fixed
 - **`make -n -j release` released for good with macOS's make 3.81**, which writes the two flags in one word (`nj`) the

@@ -1,0 +1,120 @@
+/* A site in several colours, for a project that says sciforge_palette = True and gives its signal.css the names used here: --stage and what is
+   laid on it, --wash, --foot, the six pairs --c1 --f1 to --c6 --f6 for the project's subjects, and the five --state-* for what an answer is. An
+   element takes one pair by its number, as --c and --f. A subject's colour never says a state, and a state never goes by its colour alone: it
+   carries a sign, a border of its own, or its name. */
+.hue-1 { --c: var(--c1); --f: var(--f1); }
+.hue-2 { --c: var(--c2); --f: var(--f2); }
+.hue-3 { --c: var(--c3); --f: var(--f3); }
+.hue-4 { --c: var(--c4); --f: var(--f4); }
+.hue-5 { --c: var(--c5); --f: var(--f5); }
+.hue-6 { --c: var(--c6); --f: var(--f6); }
+
+/* A state as a word: satisfiable, unsatisfiable, unknown. In a page, the roles {state-true}`…` and so on. */
+.state { display: inline-block; padding: 0 0.55em; border: 1.5px solid; border-radius: 5px; font-weight: 600; font-size: 0.92em; line-height: 1.55; }
+.state::before { margin-right: 0.4em; font-family: var(--mono); }
+.state-true { color: var(--state-true-ink); background: var(--state-true-field); }
+.state-true::before { content: "✓"; }
+.state-false { color: var(--state-false-ink); background: var(--state-false-field); border-style: double; border-width: 3px; }
+.state-false::before { content: "×"; }
+.state-decision { color: var(--state-decision-ink); background: var(--state-decision-field); border-left-width: 5px; }
+.state-decision::before { content: "→"; }
+.state-pending { color: var(--state-pending-ink); background: var(--state-pending-field); border-style: dashed; }
+.state-pending::before { content: "?"; }
+.state-pruned { color: var(--state-pruned-ink); background: var(--state-pruned-field); border-style: dotted; }
+.state-pruned::before { content: "–"; }
+.highlight .state { font-size: 1em; line-height: 1.35; padding-inline: 0.4em; }
+
+/* The home page: the header and the first screen on the stage, the box of commands on a white sheet. */
+.bar { background: var(--stage); backdrop-filter: none; border-bottom-color: var(--stage-line); }
+.bar a { color: var(--on-stage-soft); }
+.bar a:hover, .bar .name { color: var(--on-stage); }
+.bar nav a { background-image: linear-gradient(var(--stage-mark), var(--stage-mark)); }
+.name span { color: var(--stage-mark); }
+.bar .version, .bar #theme { color: var(--on-stage) !important; background: transparent !important; border-color: var(--stage-line) !important; }
+.bar :focus-visible, .hero > div:first-child :focus-visible { outline-color: var(--stage-mark); }
+.hero, .wash { box-shadow: 0 0 0 100vmax var(--ground); clip-path: inset(0 -100vmax); background: var(--ground); }
+.hero { --ground: var(--stage); }
+.wash { --ground: var(--wash); }
+.hero h1 { color: var(--stage-title); }
+.hero .lead, .hero .kind { color: var(--on-stage-soft); }
+.hero .kind::before { color: var(--stage-mark); }
+.hero .go { background: var(--stage-go); color: var(--on-stage-go); }
+.hero .other { background: transparent; color: var(--on-stage); border-color: var(--on-stage-soft); }
+.hero .other:hover { border-color: var(--stage-mark); }
+.hero .panel { border-color: var(--stage-line); }
+section.wrap + section.wrap::before { display: none; }
+
+.tabs { gap: 0.3rem; }
+.tabs [role=tab] { padding: 0.35rem 0.8rem; border-radius: 6px 6px 0 0; }
+.tabs [role=tab]:hover { color: var(--ink); }
+.tabs [aria-selected="true"] { background: color-mix(in oklab, var(--f, var(--f1)) 55%, var(--sheet)); border-color: var(--c, var(--go)); }
+.tiles { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; margin: 0; padding: 0; }
+.tiles li { background: var(--f); color: var(--ink); border-radius: 9px; padding: 1.3rem 1.4rem 1.4rem; }
+.tiles a { color: var(--ink); font: 600 1.15rem/1.4 var(--mono); letter-spacing: -0.02em; text-decoration-thickness: 2px; }
+.tiles p { margin: 0.6rem 0 0; }
+.tiles .known { font-size: 0.92rem; }
+.chart .fill { background: var(--c, var(--go)); border-radius: 0 3px 3px 0; }
+.chart .fill.over { background: repeating-linear-gradient(-45deg, var(--c, var(--go)) 0 5px, color-mix(in oklab, var(--c, var(--go)) 60%, var(--sheet)) 5px 9px); }
+.promises .card, .stops .card { background: color-mix(in oklab, var(--f) 50%, var(--sheet)); border-color: transparent; box-shadow: none; }
+.promises dt, .stops h2 { color: var(--c); }
+.promises dt { font-size: 1.15rem; }
+
+/* The foot, of every page: deep in both themes, each library with its own colour. */
+.foot, .bd-footer { background: var(--foot); border-top: 0; }
+.family, .family a, .foot-end { color: var(--on-foot-soft); }
+.family h2, .family a:hover { color: var(--on-foot); }
+.foot-end { border-top-color: var(--foot-line); }
+.family [style]::before { content: ""; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.5rem; border-radius: 2px; background: var(--dot); }
+
+/* Code, on every page: what the language says, what is quoted, what is counted, what is called. */
+html[data-theme] .highlight span:is(.k, .kc, .kd, .kn, .kr, .kt, .ow) { color: var(--c1); font-weight: 550; }
+html[data-theme] .highlight span:is(.s, .s1, .s2, .sa, .sb, .sc, .sd, .se, .si) { color: var(--c5); }
+html[data-theme] .highlight span:is(.m, .mi, .mf, .mh, .il) { color: var(--c3); }
+html[data-theme] .highlight span:is(.nf, .fm, .nc, .nn, .nb) { color: var(--c2); }
+html[data-theme] .highlight span:is(.cp, .cpf, .gp) { color: var(--c4); }
+html[data-theme] .highlight span:is(.c, .c1, .cm, .ch, .cs, .go) { color: var(--soft); }
+html[data-theme] .highlight span:is(.gr, .gt, .ne, .err) { color: var(--pencil); }
+
+/* The inner pages. A page of one subject may take its pair (sciforge_page_hues in conf.py): its title, its links and its signatures follow. */
+html[data-theme] .bd-header {
+  --pst-color-on-background: var(--stage);
+  --pst-color-surface: transparent;
+  --pst-color-border: var(--stage-line);
+  --pst-color-text-base: var(--on-stage);
+  --pst-color-text-muted: var(--on-stage-soft);
+  --pst-color-muted: var(--on-stage-soft);
+  --pst-color-primary: var(--on-stage);
+  --pst-color-secondary: var(--stage-mark);
+  --pst-color-accent: var(--stage-mark);
+  --pst-color-link-hover: var(--stage-mark);
+  border-bottom-color: var(--stage-line);
+}
+html[data-theme] .bd-header .dropdown-menu {
+  --pst-color-on-background: var(--sheet);
+  --pst-color-border: var(--rule);
+  --pst-color-text-base: var(--ink);
+  --pst-color-text-muted: var(--soft);
+  --pst-color-link-hover: var(--go);
+}
+.bd-header .navbar-brand span { color: var(--stage-mark); }
+.bd-header ul.navbar-nav > li.nav-item.current > .nav-link::before { border-bottom-color: var(--stage-mark); }
+.bd-article h1 { color: var(--go); }
+.bd-article h2 { padding-bottom: 0.3rem; border-bottom: 3px solid var(--go-soft); }
+.bd-article :not(pre, a) > code:not(.sig *) { background: color-mix(in oklab, var(--f2) 38%, var(--sheet)); border-color: transparent; color: var(--ink); }
+.bd-article table thead th { background: color-mix(in oklab, var(--f4) 55%, var(--sheet)); color: var(--ink); }
+.bd-article table.bench strong { color: var(--c5); }
+.bd-article dl.py > dt.sig { background: var(--go-soft); border-radius: 6px; padding: 0.35rem 0.8rem; }
+.bd-article dt.sig .sig-name { color: var(--go); }
+.bd-article dt.sig .sig-param .n:first-child { color: var(--c2); }
+.bd-article dt.sig .default_value { color: var(--c5); }
+.bd-article dt.sig .property { color: var(--c3); }
+.bd-sidebar-primary .nav li.current > a { background: var(--go-soft); border-radius: 0 6px 6px 0; }
+.bd-article .admonition.warning { --pst-color-warning: var(--state-pending); --pst-color-warning-bg: var(--state-pending-field); }
+.bd-article .admonition.note { --pst-color-info: var(--state-decision); --pst-color-info-bg: var(--state-decision-field); }
+.bd-article .admonition.tip { --pst-color-success: var(--state-true); --pst-color-success-bg: var(--state-true-field); }
+
+@media (max-width: 62rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 44rem) {
+  .tiles { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+  .tabs { flex-wrap: wrap; }
+}
