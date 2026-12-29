@@ -49,10 +49,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - name: Install cmake + clang + setuptools (the latter not bundled on Python 3.12+)
+      - name: Install cmake + clang + setuptools (not bundled on Python 3.12+) + numpy, which NumericAL's tests compare to
         run: |
           sudo apt-get update && sudo apt-get install -y cmake clang
-          python -m pip install --upgrade pip setuptools
+          python -m pip install --upgrade pip setuptools numpy
       - name: Build + fast tests
         run: make -C ${{ matrix.project }} test
       - name: Python binding
