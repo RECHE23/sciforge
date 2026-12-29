@@ -11,7 +11,13 @@ version it cuts and refuses an empty one.
 - **`make test-ecosystem`** compiles two programs that include the five libraries at once, and checks their answers. The
   nightly `ecosystem` run holds them, under GCC and Clang, and every project's own tests: NumericAL, LogicAL and
   AlgebraicAL beside REAL and SciLex, none hiding another's break.
-- **CONVENTIONS.md: the CMake package of a library whose monthly release may break code is `SameMinorVersion`.**
+- **CONVENTIONS.md holds the family's common norms**: what makes an answer trustworthy, three maturity levels and their
+  criteria, what a change may cost its users, and the common form. `docs/recipes.md` has the daily work, `docs/shared.md` what is to
+  move into SciForge.
+- **`check/family_check.py`** compares the six projects with those norms, each departure with its file and line, and
+  `check/family.toml` holds the accepted exceptions with their reasons. The nightly run reports it, failing nothing.
+- **`core/error.hpp` and `core/floating_point.hpp`, and `tools/sync_core.py`**, which copies them into a library under its own
+  namespace, and refuses a copy that differs, without the network. The library needs SciForge neither to compile nor to run.
 
 ### Fixed
 - **`make -n -j release` released for good with macOS's make 3.81**, which writes the two flags in one word (`nj`) the

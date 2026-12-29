@@ -20,14 +20,14 @@ endif
 # CMake builds land there too) — those are not ours to format.
 FORMAT_FILES := $(shell find include tests examples -name build -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print)
 
-.PHONY: all build test format format-check lint lint-binding lint-config binding-selftest-gpp bench-selftest corpus-selftest framework-selftest bench-cpp-selftest quality-selftest release-selftest pins-selftest clean release release-bump test-ecosystem help
+.PHONY: all build test format format-check lint lint-binding lint-config binding-selftest-gpp bench-selftest corpus-selftest framework-selftest bench-cpp-selftest quality-selftest release-selftest pins-selftest clean release release-bump test-ecosystem sync-core-selftest family-check family-selftest help
 
 PYTHON ?= python3
 
 include lint/misra.mk
 
 # The verification tiers every SciForge project shares (make/quality.mk), SciForge's own steps in them.
-QUALITY_COMMIT := format-check test quality-selftest release-selftest pins-selftest
+QUALITY_COMMIT := format-check test quality-selftest release-selftest pins-selftest sync-core-selftest
 QUALITY_PUSH   := lint lint-config framework-selftest bench-selftest corpus-selftest bench-cpp-selftest binding-selftest-gpp
 include make/quality.mk
 
@@ -65,6 +65,17 @@ build:
 
 test: build
 	$(CTEST) --test-dir $(BUILD) --output-on-failure
+
+# core/'s headers, copied into the libraries (tools/sync_core.py).
+sync-core-selftest:
+	@bash tools/test/sync_core_selftest.sh
+
+# The projects, side by side in FAMILY_ROOT under their repositories' names, against CONVENTIONS.md; and each rule shown to fail.
+FAMILY_ROOT ?= ..
+family-check:
+	$(PYTHON) check/family_check.py $(FAMILY_ROOT)
+family-selftest:
+	$(PYTHON) check/test_family_check.py $(FAMILY_ROOT)
 
 # The five libraries' headers, checked out beside SciForge under their repositories' names. Run by ecosystem.yml.
 REAL_INCLUDE        ?= ../real-regex/include

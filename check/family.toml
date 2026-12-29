@@ -1,0 +1,161 @@
+# The family: its projects, the common form, and the exceptions accepted, each with its reason.
+# An exception is proposed until the maintainer agrees (agreed = true). One that covers nothing any more is reported: delete it.
+
+[[project]]
+name = "REAL"
+dir = "real-regex"
+ns = "real"
+python = "bindings/python"
+constexpr = true
+layered = true
+third_party = true      # tables generated from the Unicode Character Database
+breaks = "year"         # its published policy: the year is the major version, which Cargo and pip read
+policy = "docs/site/developer/versioning.md"
+
+[[project]]
+name = "SciLex"
+dir = "scilex"
+ns = "scilex"
+
+[[project]]
+name = "NumericAL"
+dir = "NumericAL"
+ns = "numerical"
+doubles = true
+third_party = true      # follows LAPACK and QUADPACK
+
+[[project]]
+name = "LogicAL"
+dir = "LogicAL"
+ns = "logical"
+constexpr = true
+layered = true
+searches = true
+
+[[project]]
+name = "AlgebraicAL"
+dir = "AlgebraicAL"
+ns = "algebraical"
+doubles = true          # to_double() promises the nearest double
+constexpr = true
+layered = true
+searches = true
+
+[[project]]
+name = "SciForge"
+dir = "sciforge"
+ns = "sciforge"
+third_party = false
+only = ["Q15", "Q16", "Q17", "F1", "F7", "F8"]      # it builds and tests the libraries, and is none itself
+root_files = [".clang-tidy", ".clangd", ".gitattributes", ".gitignore", "CHANGELOG.md", "CMakeLists.txt", "CONTRIBUTING.md",
+  "CONVENTIONS.md", "LICENSE", "MISRA.md", "Makefile", "README.md", "SECURITY.md", "docs/adopting.md"]
+
+[form]
+sciforge = "2026.12.0"
+root_files = [".clang-tidy", ".clangd", ".gitattributes", ".gitignore", "BENCHMARKS.md", "CHANGELOG.md", "CITATION.cff",
+  "CMakeLists.txt", "CONTRIBUTING.md", "Doxyfile", "LICENSE", "MANIFEST.in", "MISRA.md", "Makefile", "README.md",
+  "RELEASING.md", "SECURITY.md", "docs/design.md", "pyproject.toml", "setup.py"]
+directories = ["benchmarks", "cmake", "docs", "fuzz", "include", "python", "tests", "tools"]
+optional_directories = ["examples"]
+targets = ["help", "build", "test", "test-gcc", "sanitize", "coverage", "headers-alone", "lint", "lint-gate", "misra",
+  "format", "format-check", "doc", "doc-check", "actionlint", "check-pins", "version-check", "python", "python-test",
+  "python-stubtest", "fuzz", "fuzz-long", "bench", "release-bump", "install", "uninstall", "clean"]
+readme = ["Status", "Scope and non-goals", "Install", "Quick start", "Capabilities", "Guarantees", "Toolchains",
+  "Benchmarks", "Documentation", "Development", "Changes", "License", "Author"]
+changelog = ["Breaking", "Deprecated", "Added", "Changed", "Fixed", "Security", "Development"]
+project_urls = ["Documentation", "Release notes", "Repository", "Issues"]
+classifiers = ["Intended Audience :: Developers", "Programming Language :: C++", "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only", "Topic :: Software Development :: Libraries",
+  "Operating System :: OS Independent", "Typing :: Typed"]
+
+[form.tiers]
+COMMIT = ["format-check", "version-check", "headers-alone", "coverage-gate"]
+PUSH = ["actionlint", "check-pins", "doc-check", "misra", "lint-gate", "test", "test-gcc", "sanitize", "python-test",
+  "python-stubtest", "fuzz"]
+RELEASE = ["fuzz-long"]
+
+[form.workflows]
+"ci.yml" = ["commits", "lint", "build", "python", "coverage", "fuzz", "wheels"]
+"docs.yml" = ["build", "deploy"]
+"fuzz-long.yml" = ["fuzz"]
+"release.yml" = ["check-version", "wheels", "sdist", "publish", "github-release"]
+
+# The same step under another name: reported as a name to change, not as a check that is missing.
+[form.aliases]
+python-stubtest = ["stubtest-gate", "stubtest-or-skip"]
+test-gcc = ["test-gcc-or-skip"]
+actionlint = ["check-workflows"]
+doc-check = ["check-doxygen-pin"]
+coverage-gate = ["coverage"]
+fuzz = ["fuzz-check", "fuzz-numpy-push"]
+fuzz-long = ["fuzz-linalg"]
+python = ["python-build"]
+"ci.yml:coverage" = ["clang-21"]
+"docs.yml:build" = ["docs"]
+"fuzz-long.yml:fuzz" = ["fuzz-long"]
+"release.yml:wheels" = ["build"]
+"release.yml:sdist" = ["build"]
+
+[form.readme_aliases]
+"Install" = ["Installation", "Using it"]
+"Quick start" = ["Quickstart"]
+"Capabilities" = ["Layers", "Supported syntax"]
+"Guarantees" = ["Reproducibility and accuracy"]
+"Toolchains" = ["Supported toolchains"]
+"Benchmarks" = ["Performance", "How it compares"]
+
+[[exception]]
+project = "REAL"
+rule = "Q4"
+key = "coverage-gate"
+reason = "its own bar, 95 % of lines, stated in its Makefile (line 348)"
+agreed = true
+
+[[exception]]
+project = "REAL"
+rule = "F2"
+key = "[bp]*"
+reason = "four bindings (Python, C, Rust, Go) live side by side in bindings/; the others have one, in python/"
+agreed = true
+
+[[exception]]
+project = "REAL"
+rule = "F4"
+key = "PUSH:*"
+reason = "check-push selects its steps by what the diff touches; CI runs them all on every push, check-release locally"
+agreed = true
+
+[[exception]]
+project = "SciLex"
+rule = "F2"
+key = "cli"
+reason = "a second product, the scilex command"
+agreed = true
+
+[[exception]]
+project = "NumericAL"
+rule = "F2"
+key = "blas"
+reason = "a second product, the numerical_blas library"
+agreed = true
+
+[[exception]]
+project = "LogicAL"
+rule = "F2"
+key = "share"
+reason = "installed data: the MiniZinc library and solver description, where MiniZinc looks for them"
+agreed = true
+
+[[exception]]
+project = "AlgebraicAL"
+rule = "F5"
+key = "docs.yml:deploy"
+reason = "no site yet; it comes with Alpha"
+agreed = true
+
+[[exception]]
+project = "AlgebraicAL"
+rule = "F10"
+key = "url:Documentation"
+reason = "no site yet; it comes with Alpha"
+agreed = true

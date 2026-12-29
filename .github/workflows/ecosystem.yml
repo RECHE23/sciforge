@@ -79,3 +79,27 @@ jobs:
           for d in */; do echo "${d%/} $(git -C "$d" rev-parse HEAD)"; done
       - name: Compile the programs that include them all, and check their answers
         run: make -C sciforge test-ecosystem CXX=${{ matrix.compiler }}
+
+  # The projects against CONVENTIONS.md: a report, in the run's summary, that fails nothing.
+  family:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out sciforge
+        uses: actions/checkout@v6
+        with:
+          path: sciforge
+      - name: Check out the five libraries
+        run: |
+          for project in real-regex scilex NumericAL LogicAL AlgebraicAL; do
+            git clone --quiet --depth 1 "https://github.com/RECHE23/$project"
+          done
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Compare them with the common form
+        run: |
+          code=0
+          python sciforge/check/family_check.py . > departures.md || code=$?
+          cat departures.md >> "$GITHUB_STEP_SUMMARY"
+          test "$code" -le 1 # 1: departures. 2: the check itself did not run.
