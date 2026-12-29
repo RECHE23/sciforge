@@ -164,6 +164,11 @@ class TestEmptyIterationSignature(unittest.TestCase):
         self.assertFalse(is_empty_iteration_capture({"span": [0, 3], "groups": [[0, 1]]},
                                                     {"span": [0, 3], "groups": [[0, 2]]}))
 
+    def test_rejects_a_group_the_oracle_leaves_unset(self):
+        # (a){0}(a) on "a": group 1 never ran. An engine that sets it is wrong, not divergent.
+        self.assertFalse(is_empty_iteration_capture({"span": [0, 1], "groups": [[0, 1], [0, 1]]},
+                                                    {"span": [0, 1], "groups": [[-1, -1], [0, 1]]}))
+
     def test_finditer_sequence(self):
         real = [{"span": [1, 1], "groups": [[-1, -1]]}]
         oracle = [{"span": [1, 1], "groups": [[1, 1]]}]

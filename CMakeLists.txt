@@ -1,9 +1,8 @@
 # Build system for SciForge — the ecosystem's shared infrastructure repository.
-# This v0 slice ships exactly one asset: the canonical C++ test harness
-# (include/sciforge/test/framework.hpp), exposed as the header-only INTERFACE
-# target sciforge::test. The root Makefile is a thin orchestrator over these
-# targets. Reserved for later slices (build, abi3 packaging, substrat): see the
-# proposal — not created here to keep the tree honest about what exists.
+# Two header-only INTERFACE targets: sciforge::test, the C++ test harness
+# (include/sciforge/test/framework.hpp), and sciforge::binding, the headers a
+# library's Python extension is built with (include/sciforge/binding/). The root
+# Makefile is a thin orchestrator over these targets.
 cmake_minimum_required(VERSION 3.16)
 project(sciforge LANGUAGES CXX)
 

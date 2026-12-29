@@ -62,7 +62,7 @@ for flag in -n -q -t -ns; do
   clean "make $flag release"
 done
 # As GNU make 3.81 (macOS's) writes MAKEFLAGS: the letter flags after a dash.
-for flags in "-n" " --no-print-directory -n" " --no-print-directory -ns"; do
+for flags in "-n" " --no-print-directory -n" " --no-print-directory -ns" " --no-print-directory -nj" "nj" "nI /tmp" "nl 2"; do
   expect "MAKEFLAGS '$flags' release" 0 env MAKEFLAGS="$flags" bash "$here/tools/release.sh" # make 4 would rewrite them
   untouched "MAKEFLAGS '$flags' release" "$(git rev-parse HEAD)" "" "$(remote_state)"
   clean "MAKEFLAGS '$flags' release"

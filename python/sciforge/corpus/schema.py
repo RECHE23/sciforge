@@ -204,7 +204,8 @@ def is_empty_iteration_capture(real_result, oracle_result):
     iteration capture rule: at each differing group the oracle's capture is a **zero-width** span (the
     empty iteration it took and real did not). This is the signature of the documented nullable-loop
     divergence; a consumer maps it to that section's link. A difference in any match span (a real
-    selection difference) is *not* this class and returns False.
+    selection difference) is *not* this class and returns False, nor is a group the oracle leaves unset
+    (``(a){0}(a)``: a capture that must not be there).
     """
     def one(real_match, oracle_match):
         if not isinstance(real_match, dict) or not isinstance(oracle_match, dict):
@@ -218,7 +219,7 @@ def is_empty_iteration_capture(real_result, oracle_result):
         for real_span, oracle_span in zip(real_groups, oracle_groups):
             if real_span != oracle_span:
                 differ = True
-                if oracle_span[0] != oracle_span[1]:  # the oracle's differing group must be zero-width
+                if oracle_span[0] != oracle_span[1] or oracle_span[0] < 0:  # zero-width, and set: (-1, -1) is no iteration
                     return False
         return differ
 

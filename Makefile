@@ -20,7 +20,7 @@ endif
 # CMake builds land there too) — those are not ours to format.
 FORMAT_FILES := $(shell find include tests examples -name build -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print)
 
-.PHONY: all build test format format-check lint lint-binding lint-config binding-selftest-gpp bench-selftest corpus-selftest framework-selftest bench-cpp-selftest quality-selftest release-selftest pins-selftest clean release release-bump help
+.PHONY: all build test format format-check lint lint-binding lint-config binding-selftest-gpp bench-selftest corpus-selftest framework-selftest bench-cpp-selftest quality-selftest release-selftest pins-selftest clean release release-bump test-ecosystem help
 
 PYTHON ?= python3
 
@@ -38,6 +38,7 @@ help:
 	@echo ""
 	@echo "  make build         Configure and build the self-test binaries (CMake)"
 	@echo "  make test          Build and run the self-tests (ctest: smoke + meta)"
+	@echo "  make test-ecosystem  Compile the programs that include every library, and check their answers"
 	@echo "  make format        Uncrustify, in place"
 	@echo "  make format-check  Uncrustify, dry-run, exits non-zero on diff"
 	@echo "  make lint          clang-tidy over the test sources"
@@ -64,6 +65,21 @@ build:
 
 test: build
 	$(CTEST) --test-dir $(BUILD) --output-on-failure
+
+# The five libraries' headers, checked out beside SciForge under their repositories' names. Run by ecosystem.yml.
+REAL_INCLUDE        ?= ../real-regex/include
+SCILEX_INCLUDE      ?= ../scilex/include
+NUMERICAL_INCLUDE   ?= ../NumericAL/include
+LOGICAL_INCLUDE     ?= ../LogicAL/include
+ALGEBRAICAL_INCLUDE ?= ../AlgebraicAL/include
+ECOSYSTEM_INCLUDES  := $(foreach dir,$(REAL_INCLUDE) $(SCILEX_INCLUDE) $(NUMERICAL_INCLUDE) $(LOGICAL_INCLUDE) $(ALGEBRAICAL_INCLUDE),-isystem $(dir))
+ECOSYSTEM_CXX       := $(if $(CXX),$(CXX),c++)
+test-ecosystem:
+	@mkdir -p $(BUILD)
+	$(ECOSYSTEM_CXX) -std=c++20 -O1 $(ECOSYSTEM_INCLUDES) tests/ecosystem/reactions.cpp -o $(BUILD)/reactions -pthread
+	$(ECOSYSTEM_CXX) -std=c++20 -O2 $(ECOSYSTEM_INCLUDES) tests/ecosystem/certification.cpp -o $(BUILD)/certification -pthread
+	$(BUILD)/reactions
+	$(BUILD)/certification
 
 format:
 	uncrustify -c lint/uncrustify.cfg --replace --no-backup $(FORMAT_FILES)

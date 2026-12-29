@@ -44,7 +44,8 @@ die() { echo "release: $*" >&2; exit 1; }
 make_flags=${MAKEFLAGS:-}
 # The letter flags hide in MAKEFLAGS before any "--" (the variables follow it): GNU make 4 writes them bare, first
 # ("ns -I/tmp -- X=1"); macOS's 3.81 writes them as a dashed word, after the long options (" --no-print-directory -n").
-# A word counts when it holds only the letters of flags that take no argument: not -Otarget, -I/tmp or -j4.
+# A word counts when it holds only the letters of flags without their argument: not -Otarget, -I/tmp or -j4. 3.81 puts
+# -j in that word, and last there an -I or -l whose argument is the next one ("nj", "nI /tmp", "nl 2").
 read -r -a make_words <<< "$make_flags"
 for index in "${!make_words[@]}"; do
   word=${make_words[$index]}
@@ -54,8 +55,9 @@ for index in "${!make_words[@]}"; do
     -*) letters=${word#-} ;;
     *) [ "$index" -eq 0 ] || continue; letters=$word ;;
   esac
+  letters=${letters%[Il]}
   case "$letters" in
-    "" | *[!bBdeikLnpqrRsStvw]*) ;;
+    "" | *[!bBdeijkLnpqrRsStvw]*) ;;
     *[nqt]*) echo "release: make -n/-q/-t runs nothing (MAKEFLAGS '$make_flags'); DRY_RUN=1 rehearses"; exit 0 ;;
   esac
 done

@@ -93,13 +93,14 @@ rm -f order.log
 expect "a variable whose value holds n, q and t still runs the tier" 0 make --no-print-directory check-commit FOO=nqt
 grep -q "check-commit: PASS" out.log || { echo "FAIL: FOO=nqt mistaken for make -n"; fails=$((fails + 1)); }
 # MAKEFLAGS as GNU make 3.81 (macOS's) writes it, the letter flags after a dash, and as make 4 does, bare.
-for flags in "-n" " --no-print-directory -n" " --no-print-directory -ns" "-wq" "nw" "t -- FOO=x" "ns -I/tmp -Otarget -- X=1"; do
+for flags in "-n" " --no-print-directory -n" " --no-print-directory -ns" "-wq" "nw" "t -- FOO=x" "ns -I/tmp -Otarget -- X=1" \
+             " --no-print-directory -nj" "qj" "tj -B" "nkj" "nI /tmp" "nl 3 - --jobserver-fds=3,4 -j"; do
   rm -f order.log
   expect "MAKEFLAGS '$flags' runs nothing" 0 env MAKEFLAGS="$flags" bash "$here/tools/run-gate.sh" t build make ok-a
   [ ! -e order.log ] || { echo "FAIL: MAKEFLAGS '$flags' ran a step"; fails=$((fails + 1)); }
   grep -q "PASS" out.log && { echo "FAIL: MAKEFLAGS '$flags' printed PASS"; fails=$((fails + 1)); }
 done
-still=("-w" "--no-print-directory" " -- FOO=nqt" " -j4" " --no-print-directory -I /nqt" "-- X=-n")
+still=("-w" "--no-print-directory" " -- FOO=nqt" " -j4" " --no-print-directory -I /nqt" "-- X=-n" "-j" "kj")
 # Only make 4 writes -Otarget; make 3.81, which has no -O, would read it as a cluster holding -t in the steps' makes.
 make --version 2>/dev/null | head -n 1 | grep -q 'Make [4-9]' && still+=("s -I/tmp -Otarget -- X=1" "s -Otarget -I/nqt")
 for flags in "${still[@]}"; do

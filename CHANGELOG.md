@@ -7,6 +7,19 @@ version it cuts and refuses an empty one.
 
 ## Unreleased
 
+### Added
+- **`make test-ecosystem`** compiles two programs that include the five libraries at once, and checks their answers. The
+  nightly `ecosystem` run holds them, under GCC and Clang, and every project's own tests: NumericAL, LogicAL and
+  AlgebraicAL beside REAL and SciLex, none hiding another's break.
+- **CONVENTIONS.md: the CMake package of a library whose monthly release may break code is `SameMinorVersion`.**
+
+### Fixed
+- **`make -n -j release` released for good with macOS's make 3.81**, which writes the two flags in one word (`nj`) the
+  guard did not read; so did `-n -I dir` (`nI dir`) and `-n -l 2` (`nl 2`), and `check-push` printed `PASS` having run
+  nothing.
+- **`is_empty_iteration_capture` took a group the oracle leaves unset for an empty iteration**: REAL's wrong capture for
+  `(a){0}(a)`, a bug since fixed, was filed as a known divergence.
+
 ## 2026.12.0 — 2026-12-26
 
 ### Fixed

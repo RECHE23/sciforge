@@ -1,6 +1,6 @@
 # SciForge conventions
 
-The shared conventions the ecosystem repos (SciForge, REAL, SciLex) follow. They are recorded here so
+The shared conventions the ecosystem repos (SciForge, REAL, SciLex, NumericAL, LogicAL, AlgebraicAL) follow. They are recorded here so
 a new file, or a new repo, is consistent by construction rather than by memory.
 
 ## Header guards — include guards, not `#pragma once`
@@ -105,6 +105,9 @@ annotation (a release's own notes file), the notes' section by default.
 - SciForge follows **CalVer** (`vYEAR.MONTH.PATCH`; the patch resets each month). A tag is infra-only
   unless it changes a published artefact. A change goes out when it is ready: since a contract change takes a new
   name (below), nothing SciForge releases breaks its consumers, so nothing waits for a month's first release.
+- **A library whose month's first release may break code says so to CMake**: `COMPATIBILITY SameMinorVersion` in its
+  `write_basic_package_version_file`. The version's major is the year: `SameMajorVersion` would declare the whole
+  year compatible. Moving from one to the other is itself listed under **Breaking**.
 - Consumers pin the `sciforge-build` backend with a **floor, never an exact pin**: `sciforge-build>=X`,
   not `==X`. A floor lets a consumer pick up a compatible fix without a lockstep release; SciForge keeps
   the build backend backward-compatible within a CalVer line.
