@@ -73,7 +73,7 @@ TEST(selftest_scenario)
     EXPECT_NEAR(infinity, -infinity, 1e300);                           // opposite ones are not: one failed check
   }
   else if (std::strcmp(g_scenario, "byte_pointers") == 0) {
-    const std::uint8_t first[2] {1, 2};                                // no zero byte: read as a string, overrun
+    const std::uint8_t first[2]  {1, 2};                               // no zero byte: read as a string, overrun
     const std::uint8_t second[2] {1, 2};
     EXPECT_EQ(&first[0], &second[0]);                                  // two addresses differ: printed as addresses
   }

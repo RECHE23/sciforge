@@ -35,7 +35,8 @@ namespace sciforge::binding {
 
   // Set `type` with `text` read as UTF-8, each byte that is not shown as \xNN: a message that is not UTF-8
   // (a pattern's bytes, a path) must not turn the error into a UnicodeDecodeError that hides it.
-  inline void set_error_text(PyObject* type, const char* text) noexcept
+  inline void set_error_text(PyObject  * type,
+                             const char* text) noexcept
   {
     PyObject* message = PyUnicode_DecodeUTF8(text, static_cast<Py_ssize_t>(std::strlen(text)), "backslashreplace");
     if (message == nullptr) {
