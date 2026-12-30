@@ -110,7 +110,7 @@ def verdict(cases, key=None, subject_label="subject", bootstrap=1000, rng=None, 
     the margin calls negligible, which a CI that merely clears 1.0 would call a win; otherwise the
     subject is "faster" if the CI clears 1.0, "slower" if wholly below, else "indecisive".
     ``margin=0`` keeps only the last three. Any key-case mismatch is listed and fails `passed` (a wrong answer is never a
-    win). `subject_label` names the subject in the text (data from the consumer, e.g. "REAL").
+    win), and so does a verdict with no key case measured ("no-data"). `subject_label` names the subject in the text (data from the consumer, e.g. "REAL").
     """
     if key is None:
         def key(case):
@@ -122,9 +122,9 @@ def verdict(cases, key=None, subject_label="subject", bootstrap=1000, rng=None, 
               if not case.extra.get("mismatch") and case.extra.get("ratios")]
     passed = not mismatched
 
-    if not groups:
+    if not groups:  # nothing measured is no pass
         note = f"; {len(mismatched)} result mismatch(es): {', '.join(mismatched)}" if mismatched else ""
-        return Verdict(0.0, 0.0, 0.0, "no-data", mismatched, passed,
+        return Verdict(0.0, 0.0, 0.0, "no-data", mismatched, False,
                        f"no comparable key cases{note}")
 
     geomean, ci_low, ci_high = hierarchical_geomean_ci(groups, B=bootstrap, rng=rng)

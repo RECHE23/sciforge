@@ -45,6 +45,9 @@ def _case_to_json(case):
     obj = {"name": case.name, "unit": case.unit, "samples": list(case.samples)}
     if case.result is not None:
         obj["result"] = case.result
+    taken = sorted(set(case.extra) & set(_CASE_KEYS))
+    if taken:
+        raise ValueError(f"case {case.name!r}: extra field(s) {', '.join(taken)} would replace the case's own")
     obj.update(case.extra)  # domain fields are first-class siblings, not nested
     return obj
 

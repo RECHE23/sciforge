@@ -133,6 +133,13 @@ class VerdictTest(unittest.TestCase):
 
 
 
+class NoDataTest(unittest.TestCase):
+    def test_nothing_measured_is_no_pass(self):
+        result = verdict([])
+        self.assertEqual(result.classification, "no-data")
+        self.assertFalse(result.passed)
+
+
 class OrderTest(unittest.TestCase):
     def test_the_pair_alternates_which_runs_first(self):
         # ABBA: subject first on even samples, reference first on odd ones. The timer is replaced by

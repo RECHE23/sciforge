@@ -107,6 +107,14 @@ class EcdfTest(unittest.TestCase):
         self.assertEqual(ascii_ecdf([]), "")
 
 
+
+class EmptySeriesTest(unittest.TestCase):
+    def test_a_series_without_samples_is_a_row_that_says_so(self):
+        text = ascii_boxplot([[1.0, 2.0, 3.0], []], ["full", "empty"])
+        self.assertIn("(no samples)", text)
+        self.assertEqual(len(text.splitlines()), 3)
+
+
 if __name__ == "__main__":
     unittest.main()
 

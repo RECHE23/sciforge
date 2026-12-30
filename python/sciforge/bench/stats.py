@@ -161,6 +161,9 @@ def ascii_boxplot(series, labels, width=44):
     rows = []
     label_width = max(len(label) for label in labels)
     for samples, label in zip(series, labels):
+        if not samples:
+            rows.append(f"{label:<{label_width}} │{'(no samples)':^{width}}│")
+            continue
         median, q1, q3, _iqr, minimum = median_iqr(samples)
         maximum = max(samples)
         cells = [" "] * width

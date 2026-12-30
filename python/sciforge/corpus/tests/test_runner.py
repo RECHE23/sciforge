@@ -163,6 +163,22 @@ class TestLoaders(unittest.TestCase):
         _, cases = self._load('[[case]]\npattern = "a"\ninput = "b"\n', oracle="python_re")
         self.assertIs(cases[0].expected, UNSTATED)
 
+    def test_run_records_its_mode(self):
+        manifest = _manifest()
+        cases = [Case(pattern="a", input="a")]
+        stub = _stub({"a": {"span": [0, 1], "groups": []}})
+        self.assertEqual(run_corpus(cases, manifest, engine=stub, oracle=stub).mode, "static")
+        self.assertEqual(run_corpus(cases, manifest, engine=stub, oracle=stub, mode="exhaustive").mode, "exhaustive")
+        with self.assertRaises(SchemaError):
+            run_corpus(cases, manifest, engine=stub, oracle=stub, mode="sweep")
+
+    def test_a_crash_is_a_bug_whatever_the_case_says(self):
+        def crash(pattern, text, api, flags):
+            raise RuntimeError("engine down")
+        case = Case(pattern="a", input="a", status_expected={"status": PASS, "reason": "known"}).validate()
+        report = run_corpus([case], _manifest(), engine=crash, oracle=_stub({"a": None}))
+        self.assertEqual(report.results[0].status, BUG)
+
     def test_run_real_only_refuses_an_unstated_case(self):
         manifest = Manifest(origin="u", sha256="s", license="MIT", attribution="a", retrieved="2026-07-03",
                             semantics="leftmost-first", type="text", api="search", oracle="real_only").validate()

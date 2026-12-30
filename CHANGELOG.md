@@ -79,6 +79,11 @@ version it cuts and refuses an empty one.
 - **The exhaustive enumerator never generated a sequence of five elements or more**, so its own example `aabaa|b` was
   out of reach: a cap of four elements per sequence stood beside the budget. The budget alone bounds a sequence now;
   the spaces up to four constructs are unchanged, and the counts at four and five are pinned.
+- **The corpus and bench substrates let five things through**: `run_corpus` called every report `static` (it now takes
+  `mode`, one of `MODES`); a case's status override could pass an engine that crashed (a crash is a bug whatever the
+  case says); `verdict` passed with no key case measured (`no-data` now fails); a case's `extra` could replace its
+  `name`, `unit`, `samples` or `result` in the JSON (refused); and `ascii_boxplot` raised on a series without samples
+  (a row says so).
 
 ## 2026.12.1 — 2026-12-30
 

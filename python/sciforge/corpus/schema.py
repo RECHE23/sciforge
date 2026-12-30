@@ -262,6 +262,10 @@ class CaseResult:
     note: str = ""
 
 
+#: How a report's cases were produced.
+MODES = ("static", "random", "exhaustive")
+
+
 @dataclass
 class CorpusReport:
     """A per-corpus result: the manifest, the per-case results, and the per-status tally.

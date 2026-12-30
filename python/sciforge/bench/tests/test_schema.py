@@ -54,5 +54,13 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual(run_to_json(back), run_to_json(run))
 
 
+
+class ExtraTest(unittest.TestCase):
+    def test_extra_cannot_replace_a_case_field(self):
+        run = Run(meta={}, cases=[Case(name="real", unit="ns", samples=[1.0], extra={"name": "forged"})])
+        with self.assertRaisesRegex(ValueError, "name"):
+            run_to_json(run)
+
+
 if __name__ == "__main__":
     unittest.main()

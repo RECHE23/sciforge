@@ -12,6 +12,7 @@ import tomllib
 
 from .schema import (
     INTENTIONAL_DIVERGENCE,
+    MODES,
     UNSTATED,
     Case,
     CaseResult,
@@ -83,7 +84,7 @@ def _observe(driver, case, api):
         return {"exception": type(error).__name__}
 
 
-def run_corpus(cases, manifest, *, engine, oracle, divergence_of=None):
+def run_corpus(cases, manifest, *, engine, oracle, divergence_of=None, mode="static"):
     """Run every case and return a :class:`CorpusReport`.
 
     Args:
@@ -95,13 +96,17 @@ def run_corpus(cases, manifest, *, engine, oracle, divergence_of=None):
         divergence_of: an optional ``(real_result, oracle_result, case) -> link | None`` callback that
             recognises a *documented* divergence class and returns its divergences.dox link, so those
             cases classify as ``intentional_divergence`` instead of ``bug``. A per-case ``status_expected``
-            override takes precedence over it; one with another status is that case's status.
+            override takes precedence over it; one with another status is that case's status, unless the
+            engine raised: a crash is a bug whatever the case says.
+        mode: how the cases were produced — ``static``, ``random`` or ``exhaustive`` — recorded in the report.
 
     A driver that raises on a case gives ``{"exception": <its type name>}`` for it, and the run goes on.
 
     Returns:
         CorpusReport
     """
+    if mode not in MODES:
+        raise SchemaError(f"mode {mode!r} not in {MODES}")
     results = []
     for case in cases:
         if manifest.oracle == "real_only" and case.expected is UNSTATED:
@@ -112,7 +117,8 @@ def run_corpus(cases, manifest, *, engine, oracle, divergence_of=None):
         else:
             oracle_result = _observe(oracle, case, manifest.api)
         override = case.status_expected
-        if override and override.get("status") != INTENTIONAL_DIVERGENCE:
+        crashed = isinstance(real_result, dict) and "exception" in real_result
+        if override and override.get("status") != INTENTIONAL_DIVERGENCE and not crashed:
             status = override["status"]  # validated: a status of the taxonomy, with its reason
         else:
             link = _divergence_link(case)
@@ -124,7 +130,7 @@ def run_corpus(cases, manifest, *, engine, oracle, divergence_of=None):
                               requires=case.requires, divergence_link=link)
         results.append(CaseResult(status=status, pattern=case.pattern,
                                   real_result=real_result, oracle_result=oracle_result))
-    return CorpusReport(corpus=manifest.origin, manifest=manifest, results=results)
+    return CorpusReport(corpus=manifest.origin, manifest=manifest, results=results, mode=mode)
 
 
 # --- loading manifests and cases --------------------------------------------------------------------
