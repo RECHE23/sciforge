@@ -10,8 +10,10 @@
 #ifndef SCIFORGE_TEST_FRAMEWORK_HPP
 #define SCIFORGE_TEST_FRAMEWORK_HPP
 
+#include <bit>
 #include <cmath>
 #include <csignal>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <exception>
@@ -138,7 +140,9 @@ namespace test {
       else if constexpr (std::is_pointer_v<std::decay_t<T>>
                          && std::is_object_v<std::remove_pointer_t<std::decay_t<T>>>) {
         // Its address: a stream reads a signed or unsigned char pointer as a string, up to a zero byte it may not hold.
-        oss << const_cast<const void*>(static_cast<const volatile void*>(value));
+        const auto kept {oss.flags()};
+        oss << "0x" << std::hex << std::bit_cast<std::uintptr_t>(static_cast<std::decay_t<T>>(value));
+        oss.flags(kept);
       }
       else if constexpr (std::is_same_v<plain, signed char> || std::is_same_v<plain, unsigned char>) {
         oss << static_cast<int>(value);              // a std::uint8_t is a number, not a character
