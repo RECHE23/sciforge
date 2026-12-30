@@ -27,6 +27,9 @@ version it cuts and refuses an empty one.
   and a `KeyboardInterrupt` in `__float__` is no longer lost. Only a `TypeError` becomes the caster's.
 - **The integer caster refused `numpy.int64`** and every object with `__index__`; it now takes them, and keeps the
   error of an `__index__` that raises. A `float` is still refused.
+- **`SCIFORGE_MODULE` declared every module safe without the GIL**, and ignored a failure to say so. A module whose
+  own state needs the GIL defines `SCIFORGE_BINDING_KEEP_GIL` before including `module.hpp`, and keeps it; the
+  declaration's failure fails the import. `binding-selftest` has a 3.14t leg that checks both.
 
 ## 2026.12.1 — 2026-12-30
 

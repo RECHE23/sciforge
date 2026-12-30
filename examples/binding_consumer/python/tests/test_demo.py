@@ -1,5 +1,8 @@
 import ctypes
+import os
+import subprocess
 import sys
+import sysconfig
 import unittest
 
 import bindingdemo
@@ -445,6 +448,27 @@ class KeywordSpecTest(unittest.TestCase):
         with self.assertRaises(SystemError) as caught:
             import bindingdemo._conflict  # noqa: F401
         self.assertIn("add2", str(caught.exception))
+
+
+
+class FreeThreadingTest(unittest.TestCase):
+    """On a free-threaded CPython, a SCIFORGE_MODULE runs without the GIL, and one that defines
+    SCIFORGE_BINDING_KEEP_GIL keeps it. Each import runs in its own interpreter: the GIL, once back, stays."""
+
+    def gil_after_import(self, module):
+        code = f"import sys, {module}; print(sys._is_gil_enabled())"
+        env = {k: v for k, v in os.environ.items() if k != "PYTHON_GIL"}
+        done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, check=True)
+        return done.stdout.strip()
+
+    def test_the_gil_as_each_module_says(self):
+        free = bool(sysconfig.get_config_var("Py_GIL_DISABLED"))
+        if os.environ.get("SCIFORGE_EXPECT_FREE_THREADED") == "1":
+            self.assertTrue(free, "this leg is meant to run on a free-threaded CPython")
+        if not free:
+            self.skipTest("a CPython with the GIL")
+        self.assertEqual(self.gil_after_import("bindingdemo._demo"), "False")
+        self.assertEqual(self.gil_after_import("bindingdemo._keepgil"), "True")
 
 
 if __name__ == "__main__":

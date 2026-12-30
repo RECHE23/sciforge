@@ -78,12 +78,18 @@ namespace sciforge::binding {
 
 // A free-threaded CPython (3.13t, 3.14t: Py_GIL_DISABLED) re-enables the GIL for an extension that does not say it
 // runs without one. The substrate's state is written at import only (the method and type tables, each function's
-// keyword spec), which the import lock serialises, and read afterwards: the module says so. A consumer whose own
-// state is not safe without the GIL must not declare it.
+// keyword spec), which the import lock serialises, and read afterwards: SCIFORGE_MODULE says so. A consumer whose own
+// state is not safe without the GIL defines SCIFORGE_BINDING_KEEP_GIL before including this header, and its module
+// then keeps the GIL.
 #ifdef Py_GIL_DISABLED
 #define SCIFORGE_BINDING_NO_GIL(module) PyUnstable_Module_SetGIL(module, Py_MOD_GIL_NOT_USED);
 #else
 #define SCIFORGE_BINDING_NO_GIL(module)
+#endif
+#if defined(Py_GIL_DISABLED) && !defined(SCIFORGE_BINDING_KEEP_GIL)
+#define SCIFORGE_BINDING_MODULE_GIL(module) PyUnstable_Module_SetGIL(module, Py_MOD_GIL_NOT_USED)
+#else
+#define SCIFORGE_BINDING_MODULE_GIL(module) 0
 #endif
 
 // Forward declaration of the module error getter (fixed name within the TU), so
@@ -106,7 +112,10 @@ namespace sciforge::binding {
           if (module == nullptr) {                                                                \
             return nullptr;                                                                     \
           }                                                                                       \
-          SCIFORGE_BINDING_NO_GIL(module)                                                         \
+          if (SCIFORGE_BINDING_MODULE_GIL(module) < 0) {                                          \
+            Py_DECREF(module);                                                                  \
+            return nullptr;                                                                     \
+          }                                                                                       \
           sciforge_module_error_storage = ::sciforge::binding::register_error(module, errorname); \
           if (sciforge_module_error_storage == nullptr) {                                         \
             Py_DECREF(module);                                                                  \
