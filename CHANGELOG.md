@@ -7,6 +7,8 @@ version it cuts and refuses an empty one.
 
 ## Unreleased
 
+## 2026.12.1 — 2026-12-30
+
 ### Added
 - **`make test-ecosystem`** compiles two programs that include the five libraries at once, and checks their answers. The
   nightly `ecosystem` run holds them, under GCC and Clang, and every project's own tests: NumericAL, LogicAL and
