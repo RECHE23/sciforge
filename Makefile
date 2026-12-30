@@ -20,14 +20,14 @@ endif
 # CMake builds land there too) — those are not ours to format.
 FORMAT_FILES := $(shell find include tests examples -name build -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print)
 
-.PHONY: all build test format format-check lint lint-binding lint-config binding-selftest-gpp bench-selftest corpus-selftest framework-selftest bench-cpp-selftest quality-selftest release-selftest pins-selftest clean release release-bump test-ecosystem sync-core-selftest site-selftest family-check family-selftest help
+.PHONY: all build test format format-check lint lint-binding lint-config binding-selftest-gpp bench-selftest corpus-selftest framework-selftest bench-cpp-selftest quality-selftest release-selftest pins-selftest clean release release-bump test-ecosystem sync-core-selftest site-selftest family-check family-selftest version-check help
 
 PYTHON ?= python3
 
 include lint/misra.mk
 
 # The verification tiers every SciForge project shares (make/quality.mk), SciForge's own steps in them.
-QUALITY_COMMIT := format-check test quality-selftest release-selftest pins-selftest sync-core-selftest
+QUALITY_COMMIT := format-check version-check test quality-selftest release-selftest pins-selftest sync-core-selftest
 QUALITY_PUSH   := lint lint-config framework-selftest bench-selftest corpus-selftest bench-cpp-selftest binding-selftest-gpp site-selftest
 include make/quality.mk
 
@@ -234,8 +234,22 @@ release-bump:
 	@sed -i.bak -E "s/^version = \".*\"/version = \"$(VERSION)\"/" python/sciforge-build/pyproject.toml \
 	  && rm -f python/sciforge-build/pyproject.toml.bak
 	@sed -i.bak -E "s/(GIT_TAG +)v[0-9]+\.[0-9]+\.[0-9]+\)/\1v$(VERSION))/" README.md && rm -f README.md.bak
+	@set -- $$(echo "$(VERSION)" | tr . ' '); \
+	 sed -E -e "s/^(#define SCIFORGE_VERSION_YEAR +)[0-9]+/\1$$1/" -e "s/^(#define SCIFORGE_VERSION_MONTH +)[0-9]+/\1$$2/" \
+	   -e "s/^(#define SCIFORGE_VERSION_PATCH +)[0-9]+/\1$$3/" -e "s/^(#define SCIFORGE_VERSION_STRING +)\".*\"/\1\"$(VERSION)\"/" \
+	   include/sciforge/binding/version.hpp > include/sciforge/binding/version.hpp.new \
+	 && mv include/sciforge/binding/version.hpp.new include/sciforge/binding/version.hpp
 
-RELEASE_FILES := python/sciforge-build/pyproject.toml README.md
+# The headers' version is sciforge-build's, in its numbers as in its string.
+version-check:
+	@v=$$(sed -nE 's/^version = "(.*)"/\1/p' python/sciforge-build/pyproject.toml); \
+	 h=$$(sed -nE 's/^#define SCIFORGE_VERSION_STRING +"(.*)"/\1/p' include/sciforge/binding/version.hpp); \
+	 n=$$(sed -nE 's/^#define SCIFORGE_VERSION_(YEAR|MONTH|PATCH) +([0-9]+)$$/\2/p' include/sciforge/binding/version.hpp | paste -sd. -); \
+	 if [ -z "$$v" ] || [ "$$v" != "$$h" ] || [ "$$v" != "$$n" ]; then \
+	   echo "version-check: sciforge-build is $$v, binding/version.hpp says $$h and $$n"; exit 1; fi; \
+	 echo "version-check: $$v"
+
+RELEASE_FILES := python/sciforge-build/pyproject.toml README.md include/sciforge/binding/version.hpp
 RELEASE_CI    := ci.yml ci-selftest.yml
 RELEASE_CI_IGNORED := *.md
 include make/release.mk

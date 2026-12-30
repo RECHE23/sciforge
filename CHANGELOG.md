@@ -7,6 +7,11 @@ version it cuts and refuses an empty one.
 
 ## Unreleased
 
+### Added
+- **`<sciforge/binding/version.hpp>`**: `SCIFORGE_VERSION_STRING`, its year, month and patch, and `SCIFORGE_VERSION`, one
+  integer that orders the releases, so a binding can say which SciForge it was built with. `make release-bump` writes
+  them; `make version-check`, in the commit tier, compares them with sciforge-build's version.
+
 ### Fixed
 - **`check/family_check.py` compared each project's SciForge with 2026.12.0** after 2026.12.1 was out: `check/family.toml`
   held the version, and no release wrote it. Rule Q10 now reads it from `python/sciforge-build/pyproject.toml`, which the
