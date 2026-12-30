@@ -87,6 +87,8 @@ version it cuts and refuses an empty one.
 - **A home page without examples under tabs stopped the site's script** before it showed the theme button: it bound the
   examples' copy button, which such a page lacks. It binds it where it is; `site-selftest` runs the script on such a
   page.
+- **The foot wrote "© 2026" whatever the project said.** It takes the project's `copyright` from its `conf.py`;
+  `site-selftest` builds the fixture under another year.
 
 ## 2026.12.1 — 2026-12-30
 

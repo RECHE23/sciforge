@@ -25,4 +25,4 @@
     {%- endfor %}
   </ul></div>
 </nav>
-<p class="foot-end"><span>© 2026 René Chenard</span><span>{{ motto }} · v{{ version }}</span></p>
+<p class="foot-end"><span>© {{ copyright | replace(", ", " ", 1) }}</span><span>{{ motto }} · v{{ version }}</span></p>

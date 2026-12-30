@@ -23,6 +23,8 @@ for name in signal palette; do
   for part in 'Example<span>AL</span>' 'href="getting-started.html">Get started' 'id="tab-2"' 'v2026.1.0' 'pypi.org/project/example-al/' 'width:33.3%' 'aria-label="What it prints">one' \
               "the foot's last words" 'data-one="the other, 1×"'; do has "$name" index.html "$part"; done
   has "$name" guide/index.html '0.75×'
+  has "$name" index.html '© 2026 René Chenard'
+  has "$name" guide/index.html '© 2026 René Chenard'
   has "$name" guide/index.html 'class="family"'
   has "$name" guide/index.html 'class="state state-pending">unknown'
   has "$name" contents.html 'url=index.html'
@@ -40,6 +42,11 @@ if [ "$fails" -eq 0 ]; then
     printf '%s\n' "$given" | grep -qx -- "$name" || fail "$name is read and given nowhere"
   done
 fi
+# The foot's year is the project's: conf.py's copyright, not a year the template holds.
+sed 's/^copyright = "2026, /copyright = "2026-2027, /' "$source/docs/site/conf.py" > "$work/c" && cp "$source/docs/site/conf.py" "$work/conf.kept" && mv "$work/c" "$source/docs/site/conf.py"
+if build year 0; then has year index.html '© 2026-2027 René Chenard'; has year guide/index.html '© 2026-2027 René Chenard'; else fail "year: the build"; fi
+mv "$work/conf.kept" "$source/docs/site/conf.py"
+
 # Which table each title names, read from files of other shapes than the fixture's.
 python=$(dirname "$sphinx")/python
 [ -x "$python" ] || python=python3
