@@ -14,7 +14,8 @@
     });
   }
   document.querySelectorAll("[data-copy]").forEach(function (button) { copies(button, function () { return document.getElementById(button.dataset.copy).textContent; }); });
-  copies(document.getElementById("copy"), function () { return document.querySelector("[role=tabpanel]:not([hidden])").dataset.code; });
+  var example = document.getElementById("copy"); // only where the page has examples under tabs
+  if (example) { copies(example, function () { return document.querySelector("[role=tabpanel]:not([hidden])").dataset.code; }); }
 
   var tabs = Array.prototype.slice.call(document.querySelectorAll("[role=tab]"));
   function choose(tab) {

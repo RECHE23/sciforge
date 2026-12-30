@@ -74,6 +74,21 @@ for text, title, wanted in cases:
         print(f"FAIL: bench_table({title!r}) of {text!r}: {got}, not {wanted}")
 sys.exit(wrong > 0)
 CASES
+# The home page's script on a page without examples under tabs, so without their copy button: the theme button shows.
+command -v node > /dev/null || fail "no node to run landing.js"
+node - "$here/site/sciforge_site/static/landing.js" <<'PAGE' || fail "landing.js stops on a page without tabs"
+const fs = require("fs"), vm = require("vm");
+const theme = { hidden: true, title: "", setAttribute() {}, addEventListener() {} };
+const document = {
+  documentElement: { dataset: { mode: "auto" } },
+  getElementById: (id) => (id === "theme" ? theme : null),
+  querySelectorAll: () => [],
+};
+const window = { document, matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { setItem() {} } };
+window.navigator = {};
+vm.runInNewContext(fs.readFileSync(process.argv[2], "utf8"), { ...window, setTimeout });
+if (theme.hidden) { console.log("FAIL: the theme button stayed hidden"); process.exit(1); }
+PAGE
 sed 's/^## Under a heading/## Elsewhere/' "$source/BENCHMARKS.md" > "$work/b" && mv "$work/b" "$source/BENCHMARKS.md"
 build refused 0 && fail "a table that is not there was accepted"
 grep -q 'has no table under ## Under a heading' "$work/refused.log" || fail "the refusal does not name the table"

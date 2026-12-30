@@ -84,6 +84,9 @@ version it cuts and refuses an empty one.
   case says); `verdict` passed with no key case measured (`no-data` now fails); a case's `extra` could replace its
   `name`, `unit`, `samples` or `result` in the JSON (refused); and `ascii_boxplot` raised on a series without samples
   (a row says so).
+- **A home page without examples under tabs stopped the site's script** before it showed the theme button: it bound the
+  examples' copy button, which such a page lacks. It binds it where it is; `site-selftest` runs the script on such a
+  page.
 
 ## 2026.12.1 — 2026-12-30
 
