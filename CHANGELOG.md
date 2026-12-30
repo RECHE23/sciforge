@@ -60,6 +60,8 @@ version it cuts and refuses an empty one.
 - **The release workflow never reached its fallback notes**: a lightweight tag's `%(contents)` is its commit's message,
   which it took for an annotation. `tools/release-notes.sh` reads the annotation of an annotated tag only;
   `release-selftest` holds the three cases.
+- **The publishing job downloaded what it publishes with a movable tag** (`actions/download-artifact@v8`); it is pinned
+  by commit, as the publishing action is.
 
 ## 2026.12.1 — 2026-12-30
 
