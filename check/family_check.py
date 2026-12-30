@@ -24,6 +24,13 @@ import tomllib
 from dataclasses import dataclass, field
 
 RULES = {}  # id -> (title, function)
+# The version the release writes, so that no release leaves Q10 comparing with the one before it.
+RELEASED = pathlib.Path(__file__).resolve().parent.parent / "python" / "sciforge-build" / "pyproject.toml"
+
+
+def latest_sciforge():
+    """The SciForge version every project pins: the one this checkout releases."""
+    return tomllib.loads(RELEASED.read_text(encoding="utf-8"))["project"]["version"]
 
 
 def rule(identifier, title):
@@ -209,8 +216,9 @@ def typing(p):
 @rule("Q10", "One SciForge version, the latest released")
 def pins(p, family):
     tag = re.search(r'set\(SCIFORGE_TAG "v([\d.]+)"', p.text("CMakeLists.txt") or "")
-    if tag and family.get("sciforge") and tag.group(1) != family["sciforge"]:
-        yield "SCIFORGE_TAG", f"v{tag.group(1)}, the latest is v{family['sciforge']}", p.find("CMakeLists.txt", r"set\(SCIFORGE_TAG \"")
+    latest = latest_sciforge()
+    if tag and tag.group(1) != latest:
+        yield "SCIFORGE_TAG", f"v{tag.group(1)}, the latest is v{latest}", p.find("CMakeLists.txt", r"set\(SCIFORGE_TAG \"")
 
 
 @rule("Q11", "CMake promises what the version policy promises")

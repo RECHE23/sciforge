@@ -13,7 +13,14 @@ import tomllib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import family_check as fc
 
-FAMILY = tomllib.loads((pathlib.Path(__file__).resolve().parent / "family.toml").read_text(encoding="utf-8"))
+HERE = pathlib.Path(__file__).resolve().parent
+FAMILY = tomllib.loads((HERE / "family.toml").read_text(encoding="utf-8"))
+# Read here, not through family_check.py, so that Q10 comparing with another version fails its case.
+RELEASED = tomllib.loads((HERE.parent / "python" / "sciforge-build" / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+
+
+class Inert(Exception):
+    """A mutation that changed nothing: its case shows nothing, and fails."""
 
 
 def sub(file, pattern, text, flags=re.M):
@@ -21,7 +28,8 @@ def sub(file, pattern, text, flags=re.M):
         path = root / file
         old = path.read_text(encoding="utf-8")
         new = re.sub(pattern, text, old, flags=flags)
-        assert new != old, f"the mutation of {file} changed nothing"
+        if new == old:
+            raise Inert(f"the mutation of {file} changed nothing")
         path.write_text(new, encoding="utf-8")
     return change
 
@@ -56,7 +64,8 @@ CASES = [
     ("Q7", "LogicAL", None, drop("include/logical/core/stop.hpp"), "stop.hpp"),
     ("Q8", "LogicAL", None, sub("pyproject.toml", "cp314t", "cp314"), "wheels"),
     ("Q9", "SciLex", None, drop("python/scilex/py.typed"), "py.typed"),
-    ("Q10", "LogicAL", None, sub("CMakeLists.txt", 'SCIFORGE_TAG "v2026.12.0"', 'SCIFORGE_TAG "v2026.9.0"'), "SCIFORGE_TAG"),
+    ("Q10", "LogicAL", sub("CMakeLists.txt", r'SCIFORGE_TAG "v[0-9.]+"', f'SCIFORGE_TAG "v{RELEASED}"'),
+     sub("CMakeLists.txt", r'SCIFORGE_TAG "v[0-9.]+"', 'SCIFORGE_TAG "v2026.9.0"'), "SCIFORGE_TAG"),
     ("Q11", "LogicAL", None, sub("CMakeLists.txt", "SameMinorVersion", "SameMajorVersion"), "COMPATIBILITY"),
     ("Q11", "REAL", None, sub(YEAR, "first release of a year", "first release of a month"), "policy"),
     ("Q12", "REAL", None, sub("include/real/version.hpp", r"#\s*error", "#warning"), "standard"),
@@ -80,6 +89,9 @@ CASES = [
 
 
 def main():
+    if len(sys.argv) != 2:
+        print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+        return 2
     root = pathlib.Path(sys.argv[1])
     entries = {p["name"]: p for p in FAMILY["project"]}
     failed = 0
@@ -89,15 +101,18 @@ def main():
         with tempfile.TemporaryDirectory() as scratch:
             copy = pathlib.Path(scratch) / "copy"
             shutil.copytree(source, copy, ignore=shutil.ignore_patterns(".git", "build", "ucd", "vendor*", "corpus"))
-            if repair:
-                repair(copy)
             keys = lambda: {f.key for f in fc.check([fc.Project(path=copy, **entry)], FAMILY["form"], [identifier])}
-            before = keys()
-            change(copy)
-            after = keys()
-        good = key not in before and key in after
+            try:
+                if repair:
+                    repair(copy)
+                before = keys()
+                change(copy)
+                after = keys()
+                good, why = key not in before and key in after, ""
+            except Inert as inert:
+                good, why = False, f" ({inert})"
         failed += not good
-        print(f"{'ok  ' if good else 'FAIL'} {identifier} {name}: {key}")
+        print(f"{'ok  ' if good else 'FAIL'} {identifier} {name}: {key}{why}")
     untested = set(fc.RULES) - {c[0] for c in CASES}
     if untested:
         print("rules never shown to fail:", ", ".join(sorted(untested)))

@@ -103,3 +103,5 @@ jobs:
           python sciforge/check/family_check.py . > departures.md || code=$?
           cat departures.md >> "$GITHUB_STEP_SUMMARY"
           test "$code" -le 1 # 1: departures. 2: the check itself did not run.
+      - name: Show that each rule of the check can fail
+        run: make -C sciforge family-selftest PYTHON=python FAMILY_ROOT=..

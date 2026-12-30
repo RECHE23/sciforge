@@ -7,6 +7,14 @@ version it cuts and refuses an empty one.
 
 ## Unreleased
 
+### Fixed
+- **`check/family_check.py` compared each project's SciForge with 2026.12.0** after 2026.12.1 was out: `check/family.toml`
+  held the version, and no release wrote it. Rule Q10 now reads it from `python/sciforge-build/pyproject.toml`, which the
+  release writes.
+- **`make family-selftest` stopped at the first project that changed its pin**, and ended in an `IndexError` without an
+  argument. A mutation that changes nothing is now a failed case and the next one runs; without an argument it prints its
+  usage; the nightly `family` job runs it.
+
 ## 2026.12.1 — 2026-12-30
 
 ### Added

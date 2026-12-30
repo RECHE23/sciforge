@@ -51,7 +51,6 @@ root_files = [".clang-tidy", ".clangd", ".gitattributes", ".gitignore", "CHANGEL
   "CONVENTIONS.md", "LICENSE", "MISRA.md", "Makefile", "README.md", "SECURITY.md", "docs/adopting.md"]
 
 [form]
-sciforge = "2026.12.0"
 root_files = [".clang-tidy", ".clangd", ".gitattributes", ".gitignore", "BENCHMARKS.md", "CHANGELOG.md", "CITATION.cff",
   "CMakeLists.txt", "CONTRIBUTING.md", "Doxyfile", "LICENSE", "MANIFEST.in", "MISRA.md", "Makefile", "README.md",
   "RELEASING.md", "SECURITY.md", "docs/design.md", "pyproject.toml", "setup.py"]
