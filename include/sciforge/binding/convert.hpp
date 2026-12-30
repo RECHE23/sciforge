@@ -102,11 +102,33 @@ namespace sciforge::binding {
   // integral types are handled uniformly through long long + a range check.
   template <class T>
   struct caster<T, std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool>>> {
+    // An int, or what __index__ makes one (numpy.int64): not a float. An __index__ that raises
+    // something else than TypeError keeps its error.
     static T from_python(PyObject* obj)
     {
-      if (PyLong_Check(obj) == 0) {
+      if (PyLong_Check(obj) != 0) {
+        return from_int(obj);
+      }
+      PyObject* index = PyNumber_Index(obj);    // new ref
+      if (index == nullptr) {
+        if (PyErr_ExceptionMatches(PyExc_TypeError) == 0) {
+          throw error_already_set {};
+        }
+        PyErr_Clear();
         throw cast_error("expected int, got " + py_type_name(obj));
       }
+      try {
+        const T value = from_int(index);
+        Py_DECREF(index);
+        return value;
+      } catch (...) {
+        Py_DECREF(index);
+        throw;
+      }
+    }
+
+    static T from_int(PyObject* obj)
+    {
       if constexpr (std::is_unsigned_v<T> && sizeof(T) >= sizeof(unsigned long long)) {
         // Past long long's range: its max read as a long long is -1, which no value fits under.
         const unsigned long long wide = PyLong_AsUnsignedLongLong(obj);
@@ -156,6 +178,11 @@ namespace sciforge::binding {
     {
       const double value = PyFloat_AsDouble(obj);
       if (value == -1.0 && PyErr_Occurred() != nullptr) {
+        // Only a TypeError says the object is no number: an int too large (OverflowError), or a
+        // __float__ interrupted (KeyboardInterrupt), keeps its error.
+        if (PyErr_ExceptionMatches(PyExc_TypeError) == 0) {
+          throw error_already_set {};
+        }
         PyErr_Clear();
         throw cast_error("expected float, got " + py_type_name(obj));
       }

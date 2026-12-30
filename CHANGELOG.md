@@ -23,6 +23,10 @@ version it cuts and refuses an empty one.
   and its tag. It is exported only when `cibw-environment` is given; `ci-selftest.yml` checks the x86_64 wheel's tag.
 - **A C++ message that is not UTF-8 became a `UnicodeDecodeError`**, hiding the module's error or the `TypeError` of a
   `cast_error`. `set_error_text` reads it with each such byte as `\xNN`; `set_cpp_error` and the casters use it.
+- **The float caster turned every error into `TypeError`**: an int too large for a double now raises `OverflowError`,
+  and a `KeyboardInterrupt` in `__float__` is no longer lost. Only a `TypeError` becomes the caster's.
+- **The integer caster refused `numpy.int64`** and every object with `__index__`; it now takes them, and keeps the
+  error of an `__index__` that raises. A `float` is still refused.
 
 ## 2026.12.1 — 2026-12-30
 

@@ -80,6 +80,47 @@ class CasterTest(unittest.TestCase):
         self.assertIn("boom via dispatch", str(cm.exception))
 
 
+class _Index:
+    def __init__(self, value):
+        self.value = value
+
+    def __index__(self):
+        if isinstance(self.value, BaseException):
+            raise self.value
+        return self.value
+
+
+class _Float:
+    def __float__(self):
+        raise KeyboardInterrupt
+
+
+class NumberCasterTest(unittest.TestCase):
+    def test_index_is_an_int(self):  # numpy.int64 and the like
+        self.assertIs(bindingdemo.is_even(_Index(4)), True)
+        self.assertEqual(bindingdemo.scale(2.5, _Index(3)), 7.5)
+
+    def test_index_that_raises_keeps_its_error(self):
+        with self.assertRaises(ValueError):
+            bindingdemo.is_even(_Index(ValueError("no index")))
+
+    def test_float_is_no_int(self):
+        with self.assertRaises(TypeError):
+            bindingdemo.is_even(4.0)
+
+    def test_int_too_large_for_a_float_is_overflow(self):
+        with self.assertRaises(OverflowError):
+            bindingdemo.scale(10**400, 1)
+
+    def test_float_interrupted_keeps_the_interrupt(self):
+        with self.assertRaises(KeyboardInterrupt):
+            bindingdemo.scale(_Float(), 1)
+
+    def test_str_is_no_float(self):
+        with self.assertRaises(TypeError):
+            bindingdemo.scale("2.5", 1)
+
+
 class DispatchErrorTest(unittest.TestCase):
     def test_wrong_type_is_typeerror(self):
         with self.assertRaises(TypeError):
