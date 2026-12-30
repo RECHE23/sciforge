@@ -21,7 +21,7 @@ def _tier1_atoms(alphabet):
 _QUANTS = ("*", "+", "?")
 _ANCHORS = ("^", "$")
 _MAX_BRANCHES = 3  #: cap on alternation branches (keeps the space finite and PR-sized).
-_MAX_SEQ = 4       #: cap on concatenated elements per sequence.
+_MAX_SEQ = None    #: no cap on concatenated elements: the budget bounds a sequence (each element costs one or more).
 
 
 def _atoms(budget, alphabet, empty_branches=False):
@@ -50,11 +50,12 @@ def _elements(budget, alphabet, empty_branches=False):
 
 
 def _seqs(budget, alphabet, depth=_MAX_SEQ, empty_branches=False):
-    """Yield (string, size) for sequences (>= 1 concatenated elements) within `budget`."""
+    """Yield (string, size) for sequences (>= 1 concatenated elements) within `budget`, and at most `depth`
+    elements when it is given."""
     for element, size in _elements(budget, alphabet, empty_branches):
         yield element, size
-        if depth > 1:
-            for rest, rest_size in _seqs(budget - size, alphabet, depth - 1, empty_branches):
+        if depth is None or depth > 1:
+            for rest, rest_size in _seqs(budget - size, alphabet, None if depth is None else depth - 1, empty_branches):
                 yield element + rest, size + rest_size
 
 

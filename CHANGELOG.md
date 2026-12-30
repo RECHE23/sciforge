@@ -76,6 +76,9 @@ version it cuts and refuses an empty one.
 - **`bench-cpp-selftest` ran g++ twice on Linux**, where `c++` is g++: it takes Clang first when there is one, and skips
   a second compiler that is the first. `test_compare.py` defined a test class after `unittest.main()`, which a direct
   run never reached.
+- **The exhaustive enumerator never generated a sequence of five elements or more**, so its own example `aabaa|b` was
+  out of reach: a cap of four elements per sequence stood beside the budget. The budget alone bounds a sequence now;
+  the spaces up to four constructs are unchanged, and the counts at four and five are pinned.
 
 ## 2026.12.1 — 2026-12-30
 

@@ -43,6 +43,14 @@ class TestDeterminism(unittest.TestCase):
         # Regression anchors for the tier-1 grammar (a change here is a change to the enumerated space).
         self.assertEqual(len(enumerate_patterns(2)), 78)
         self.assertEqual(len(enumerate_patterns(3)), 870)
+        self.assertEqual(len(enumerate_patterns(4)), 10276)
+        self.assertEqual(len(enumerate_patterns(5)), 126641)
+
+    def test_a_sequence_is_bounded_by_the_budget_only(self):
+        # Five elements in five constructs: the sequence of `aabaa|b` (seven constructs), which a cap at four missed.
+        patterns = set(enumerate_patterns(5))
+        self.assertIn("aabaa", patterns)
+        self.assertIn("^abb$", patterns)
 
     def test_tier2_adds_the_nullable_alternation_class(self):
         # Tier 2 reaches the class tier 1 could not: an empty alternation branch. A quantified empty-
