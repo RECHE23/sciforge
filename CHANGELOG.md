@@ -57,6 +57,9 @@ version it cuts and refuses an empty one.
   has two; `docs/consuming.md` called 2026.9.0 the latest tag and `sciforge-build` a build backend; the release
   workflow's comment put the notes file before the tag's annotation; comments named internal steps instead of the
   constraint.
+- **The release workflow never reached its fallback notes**: a lightweight tag's `%(contents)` is its commit's message,
+  which it took for an annotation. `tools/release-notes.sh` reads the annotation of an annotated tag only;
+  `release-selftest` holds the three cases.
 
 ## 2026.12.1 — 2026-12-30
 

@@ -223,5 +223,16 @@ echo changed > version.txt && git add -A && git commit -q -m code-again
 expect "a HEAD the workflow skipped though code changed is refused" 2 env PATH="$work/bin:$PATH" make --no-print-directory release DRY_RUN=1
 clean "refusals on CI"
 
+# The GitHub release's notes: an annotated tag's annotation; a lightweight tag's notes file, else its commits.
+git init -q "$work/notes" && cd "$work/notes" && git config user.email t@t && git config user.name t
+git commit -q --allow-empty -m first && git tag v1.0.0
+git commit -q --allow-empty -m "second change" && git tag -a v1.1.0 -m "the annotation"
+git commit -q --allow-empty -m "third change" && git tag v1.2.0
+notes() { bash "$here/tools/release-notes.sh" "$1"; }
+[ "$(notes v1.1.0)" = "the annotation" ] || { echo "FAIL: an annotated tag's notes: $(notes v1.1.0)"; fails=$((fails + 1)); }
+[ "$(notes v1.2.0)" = "- third change" ] || { echo "FAIL: a lightweight tag's notes: $(notes v1.2.0)"; fails=$((fails + 1)); }
+mkdir -p docs/release-notes && echo "from the file" > docs/release-notes/v1.2.0.md
+[ "$(notes v1.2.0)" = "from the file" ] || { echo "FAIL: a lightweight tag with a notes file: $(notes v1.2.0)"; fails=$((fails + 1)); }
+
 if [ "$fails" -ne 0 ]; then echo "release selftest: $fails FAILED"; exit 1; fi
 echo "release selftest: OK"
