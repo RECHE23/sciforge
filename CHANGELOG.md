@@ -21,6 +21,8 @@ version it cuts and refuses an empty one.
 - **`build-wheels.yml` dropped the project's own cibuildwheel environment**: it exported `CIBW_ENVIRONMENT` even empty,
   which cibuildwheel takes over `[tool.cibuildwheel] environment`, so the macOS wheels lost `MACOSX_DEPLOYMENT_TARGET`
   and its tag. It is exported only when `cibw-environment` is given; `ci-selftest.yml` checks the x86_64 wheel's tag.
+- **A C++ message that is not UTF-8 became a `UnicodeDecodeError`**, hiding the module's error or the `TypeError` of a
+  `cast_error`. `set_error_text` reads it with each such byte as `\xNN`; `set_cpp_error` and the casters use it.
 
 ## 2026.12.1 — 2026-12-30
 

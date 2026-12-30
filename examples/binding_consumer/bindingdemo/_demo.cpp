@@ -156,6 +156,16 @@ namespace {
     throw std::runtime_error("boom via dispatch");
   }
 
+  long long latin1_boom()
+  {
+    throw std::runtime_error("caf\xe9");    // not UTF-8: the error must still be the module's
+  }
+
+  long long latin1_cast()
+  {
+    throw sb::cast_error("caf\xe9");
+  }
+
   struct handle {
     int value;
   };
@@ -395,6 +405,8 @@ SCIFORGE_MODULE(_demo, "bindingdemo.error", m)
   m.def<&value_error>("value_error", "-> raises ValueError");
   m.def<&noop>("noop", "-> None");
   m.def<&boom>("boom", "throw -> module error");
+  m.def<&latin1_boom>("latin1_boom", "throw a message that is not UTF-8 -> module error");
+  m.def<&latin1_cast>("latin1_cast", "a cast_error whose message is not UTF-8 -> TypeError");
   m.def<&handle_value>("handle_value", "capsule -> value");
   // N3a — keyword/optional arg-syntax.
   m.def<&greater>("greater", "x, n=0 -> x > n", sb::arg("x"), sb::arg("n")                  = 0LL);

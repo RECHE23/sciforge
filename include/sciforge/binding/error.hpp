@@ -4,8 +4,8 @@
 // no C++ exception is allowed to cross the C-API. Parameterized by the module's
 // error type so each binding keeps its own exception class (e.g. real.error).
 //
-// Uses only Py_LIMITED_API functions (PyErr_NoMemory / PyErr_SetString /
-// PyErr_NewException / PyModule_AddObjectRef), so it compiles into one abi3 wheel
+// Uses only Py_LIMITED_API functions (PyErr_NoMemory / PyErr_SetString / PyUnicode_DecodeUTF8 /
+// PyErr_SetObject / PyErr_NewException / PyModule_AddObjectRef), so it compiles into one abi3 wheel
 // per platform (cp310+). The consumer defines Py_LIMITED_API before including this.
 #ifndef SCIFORGE_BINDING_ERROR_HPP
 #define SCIFORGE_BINDING_ERROR_HPP
@@ -27,6 +27,18 @@ namespace sciforge::binding {
     }
   };
 
+  // Set `type` with `text` read as UTF-8, each byte that is not shown as \xNN: a message that is not UTF-8
+  // (a pattern's bytes, a path) must not turn the error into a UnicodeDecodeError that hides it.
+  inline void set_error_text(PyObject* type, const char* text) noexcept
+  {
+    PyObject* message = PyUnicode_DecodeUTF8(text, static_cast<Py_ssize_t>(std::strlen(text)), "backslashreplace");
+    if (message == nullptr) {
+      return;    // MemoryError, set by the decoder
+    }
+    PyErr_SetObject(type, message);
+    Py_DECREF(message);
+  }
+
   // Translate the in-flight C++ exception into a Python error and return nullptr, so a
   // binding entry point can write
   //   try { ... } catch (...) { return set_cpp_error(module_error_type); }
@@ -43,7 +55,7 @@ namespace sciforge::binding {
     } catch (const std::bad_alloc&) {
       return PyErr_NoMemory();
     } catch (const std::exception& ex) {
-      PyErr_SetString(error_type, ex.what());
+      set_error_text(error_type, ex.what());
       return nullptr;
     } catch (...) {
       PyErr_SetString(error_type, "internal error");

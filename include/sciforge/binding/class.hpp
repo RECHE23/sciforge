@@ -162,7 +162,7 @@ namespace sciforge::binding {
       T& self_obj = class_unwrap<T>(self);
       return detail::invoke_method<Func, T>(self_obj, args, std::make_index_sequence<kArgs> {});
     } catch (const cast_error& err) {
-      PyErr_SetString(PyExc_TypeError, err.what());
+      set_error_text(PyExc_TypeError, err.what());
       return nullptr;
     } catch (...) {
       return set_cpp_error(Getter());
@@ -182,7 +182,7 @@ namespace sciforge::binding {
       using R     = std::decay_t<decltype(Get(self_obj))>;
       return caster<R>::to_python(Get(self_obj));
     } catch (const cast_error& err) {
-      PyErr_SetString(PyExc_TypeError, err.what());
+      set_error_text(PyExc_TypeError, err.what());
       return nullptr;
     } catch (...) {
       return set_cpp_error(Getter());
@@ -298,7 +298,7 @@ namespace sciforge::binding {
       reinterpret_cast<wrapper<T>*>(self)->held = new T(std::move(value));
       return 0;
     } catch (const cast_error& err) {
-      PyErr_SetString(PyExc_TypeError, err.what());
+      set_error_text(PyExc_TypeError, err.what());
       return -1;
     } catch (...) {
       set_cpp_error(Getter());

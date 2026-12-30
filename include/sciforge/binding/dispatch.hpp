@@ -75,7 +75,7 @@ namespace sciforge::binding {
       }
       return detail::invoke<Func>(args, std::make_index_sequence<kN>{});
     } catch (const cast_error& err) {
-      PyErr_SetString(PyExc_TypeError, err.what());
+      set_error_text(PyExc_TypeError, err.what());
       return nullptr;
     } catch (...) {
       return set_cpp_error(Getter());
@@ -293,7 +293,7 @@ namespace sciforge::binding {
     try {
       return detail::invoke_objs<Func>(objs, std::make_index_sequence<kN> {});
     } catch (const cast_error& err) {
-      PyErr_SetString(PyExc_TypeError, err.what());
+      set_error_text(PyExc_TypeError, err.what());
       return nullptr;
     } catch (...) {
       return set_cpp_error(Getter());

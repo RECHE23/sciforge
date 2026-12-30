@@ -20,6 +20,14 @@ class SetCppErrorTest(unittest.TestCase):
         with self.assertRaises(MemoryError):
             bindingdemo.raise_bad_alloc()
 
+    def test_message_not_utf8_keeps_the_error(self):
+        with self.assertRaises(bindingdemo.error) as cm:
+            bindingdemo.latin1_boom()
+        self.assertEqual(str(cm.exception), "caf\\xe9")
+        with self.assertRaises(TypeError) as cm:
+            bindingdemo.latin1_cast()
+        self.assertEqual(str(cm.exception), "caf\\xe9")
+
     def test_unknown_maps_to_internal_error(self):
         with self.assertRaises(bindingdemo.error) as cm:
             bindingdemo.raise_unknown()
