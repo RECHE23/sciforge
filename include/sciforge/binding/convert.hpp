@@ -219,7 +219,7 @@ namespace sciforge::binding {
 
   template <>
   struct caster<std::string_view> {
-    // A10: the view borrows the str's buffer — it must NOT escape the call.
+    // The view borrows the str's buffer — it must NOT escape the call.
     static std::string_view from_python(PyObject* obj)
     {
       return as_utf8(obj);

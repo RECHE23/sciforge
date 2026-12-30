@@ -269,7 +269,7 @@ namespace sciforge::binding {
     }
   }  // namespace detail
 
-  // tp_init for a constructible wrapped type: parse the keyword arguments (the N3a arg-syntax
+  // tp_init for a constructible wrapped type: parse the keyword arguments (the arg() syntax
   // kw_spec), call the factory, and store its result as the held T. A second __init__ is refused:
   // it would delete the held T under a method still running on it (`T& self` across a callback or a
   // released GIL) and under any view of its data (an array interface, a buffer, a DLPack capsule).
@@ -424,7 +424,7 @@ namespace sciforge::binding {
       return *this;
     }
 
-    // Make the type constructible from Python: Type(args...) parses through the N3a arg-syntax
+    // Make the type constructible from Python: Type(args...) parses through the arg() syntax
     // (positional + keyword/optional), calls Factory (a free function returning T), and stores
     // the result. Without this, the type is factory-only (DISALLOW_INSTANTIATION).
     template <auto Factory>

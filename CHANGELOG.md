@@ -52,6 +52,11 @@ version it cuts and refuses an empty one.
   `docs/binding.md` says `std::vector` and `std::tuple` are returned, not taken.
 - **`hash()` of an uninitialised instance raised the module's error**, where every other slot raises `TypeError`; it
   raises `TypeError` too.
+- **Text that the code no longer bore out**: `docs/binding.md` allowed a second `__init__`, which every type refuses;
+  `MISRA.md` and `docs/binding.md` named two consumers of five, and `MISRA.md` no suppression where `dispatch.hpp`
+  has two; `docs/consuming.md` called 2026.9.0 the latest tag and `sciforge-build` a build backend; the release
+  workflow's comment put the notes file before the tag's annotation; comments named internal steps instead of the
+  constraint.
 
 ## 2026.12.1 — 2026-12-30
 
@@ -81,6 +86,8 @@ version it cuts and refuses an empty one.
 ## 2026.12.0 — 2026-12-26
 
 ### Fixed
+- **The release published with `pypa/gh-action-pypi-publish` 1.14.0**, whose trust store held the emSign root CA whose
+  chain was compromised (GHSA-5xjx-3w67-w9x9). It uses 1.14.3, pinned by commit.
 - **A dry run skipped the check against the remote** (F-34): `DRY_RUN=1` now fetches the remote's `main` and tags
   and refuses a HEAD behind it, as the release does, so it also numbers the version from the remote's tags. Only the
   prechecks are left to the release, as the documentation now says; `release.sh` no longer calls the patch a count.

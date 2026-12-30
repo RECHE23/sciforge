@@ -1,5 +1,5 @@
 """The reference corpus runner: load a manifest + its cases, run each against real and the oracle,
-classify with the QA-0 rules, and emit the per-status report.
+classify with the case contract's rules (docs/corpus.md), and emit the per-status report.
 
 Dependency-free stdlib (``tomllib`` needs Python >= 3.11 — a dev-only tool, never shipped; CI runs it on
 the 3.14 leg). The runner is **engine/oracle-agnostic**: a consumer injects two drivers with the same

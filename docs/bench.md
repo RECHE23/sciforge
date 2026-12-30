@@ -25,4 +25,4 @@ build the domain fields. The binary is pure timing — never a pass/fail gate.
 plots: `run_from_json`, and the stats helpers (median/IQR, bootstrap CIs, paired geomean, ratio CIs).
 Consumers' `bench_*.py` reporters apply it, so a repo writes only its own collection and table shape.
 
-Benchmarks are informational, never wired into `full-local-gate`.
+Benchmarks are informational, never wired into the verification tiers (`check-commit`, `check-push`).

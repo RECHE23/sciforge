@@ -22,7 +22,7 @@ The consumers' Makefiles default `SCIFORGE_INCLUDE ?= ../sciforge/include` (and 
 Fetch a CalVer tag and use its include dir:
 
 ```cmake
-FetchContent_Declare(sciforge GIT_REPOSITORY https://github.com/RECHE23/sciforge GIT_TAG v2026.9.0)  # the latest tag
+FetchContent_Declare(sciforge GIT_REPOSITORY https://github.com/RECHE23/sciforge GIT_TAG v2026.12.1)  # a released tag: CHANGELOG.md lists them
 FetchContent_MakeAvailable(sciforge)
 target_include_directories(your_target PRIVATE ${sciforge_SOURCE_DIR}/include)
 ```
@@ -31,8 +31,8 @@ Pin the same tag your CI's reusable-workflow references use (see `CONVENTIONS.md
 
 ## 3. The `sciforge-build` Python package
 
-The build backend used by the bindings' `pyproject.toml` (headers for the abi3 extension, the build
-glue). Depend on it with a **floor, never an exact pin**:
+A build requirement of the bindings' `pyproject.toml`, beside setuptools, which stays the build backend: it
+holds the binding headers for the abi3 extension (`sciforge_build.get_include()`). Depend on it with a **floor, never an exact pin**:
 
 ```toml
 requires = ["sciforge-build>=2026.7.0"]

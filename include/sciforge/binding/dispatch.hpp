@@ -2,9 +2,9 @@
 //
 // def<Getter, Func>("name") yields a PyMethodDef whose PyCFunction extracts each
 // positional argument through caster<Arg_i>, calls the plain C++ Func, converts the
-// return through caster<Ret>, and wraps the whole thing in the N1 error bridge — so
+// return through caster<Ret>, and wraps the whole thing in the error bridge (error.hpp) — so
 // a binding writes plain C++ functions instead of the repeated parse -> call ->
-// convert -> catch block. Fixed arity, positional only (optional/keyword -> N3a).
+// convert -> catch block. Fixed arity and positional, or, with arg() specifications, keywords and defaults.
 //
 // The module's error type is supplied by a consumer getter baked in as a non-type
 // template parameter (Getter), so the substrate holds no global and no module state.
@@ -26,7 +26,7 @@
 
 namespace sciforge::binding {
 
-  // Signature deduction — free function pointers only. Member pointers are N3b.
+  // Signature deduction — free function pointers only: a member function is wrapped in a free one.
   template <class F>
   struct function_traits;
 

@@ -1,6 +1,6 @@
 # The binding helpers
 
-`<sciforge/binding/…>` is the shared substrate for the abi3 CPython extensions (REAL, SciLex). It
+`<sciforge/binding/…>` is the shared substrate for the abi3 CPython extensions of the five libraries. It
 targets the **Limited API** (`Py_LIMITED_API`), so one wheel spans CPython versions, and it keeps the
 per-project extension code to the module's own logic.
 
@@ -19,10 +19,10 @@ per-project extension code to the module's own logic.
   in-flight C++ exception to a Python error (`bad_alloc → MemoryError`, other `std::exception →` the
   module error), so no C++ exception crosses the C-API boundary.
 - **`class.hpp`** — `m.type<T>("pkg.Name")` wraps a C++ type: `.def<&fn>`, `.def_prop_ro<&fn>`, and
-  `.def_init<&factory>(arg(...)…)` to make it constructible from Python. `__init__` may be called again on
-  an instance and replaces its value, unless the type is `.init_once()`: a type whose data other objects
-  view in place (an array interface, a buffer, a DLPack capsule) opts in, since a second `__init__` would
-  free what those views read.
+  `.def_init<&factory>(arg(...)…)` to make it constructible from Python. A second `__init__` on an instance
+  raises `TypeError`, for every type: it would free the value under a method still running on it, and under
+  any view of its data (an array interface, a buffer, a DLPack capsule). `.init_once()` is kept, and changes
+  nothing.
 - **`gil.hpp`** — `gil_release` (RAII): drop the GIL around a pure-C++ region and restore it on every
   exit, including a throw.
 
