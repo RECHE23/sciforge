@@ -30,6 +30,9 @@ version it cuts and refuses an empty one.
 - **`SCIFORGE_MODULE` declared every module safe without the GIL**, and ignored a failure to say so. A module whose
   own state needs the GIL defines `SCIFORGE_BINDING_KEEP_GIL` before including `module.hpp`, and keeps it; the
   declaration's failure fails the import. `binding-selftest` has a 3.14t leg that checks both.
+- **`sciforge::binding` asked for C++17**, though its headers need C++20 (`std::cmp_not_equal`): a consumer that set
+  no standard failed to compile. The target asks for C++20; `examples/dummy_consumer` builds a binding from it with no
+  `CXX_STANDARD`.
 
 ## 2026.12.1 — 2026-12-30
 

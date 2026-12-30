@@ -35,7 +35,7 @@ add_library(sciforge::binding ALIAS sciforge_binding)
 target_include_directories(sciforge_binding INTERFACE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>)
-target_compile_features(sciforge_binding INTERFACE cxx_std_17)
+target_compile_features(sciforge_binding INTERFACE cxx_std_20)  # std::cmp_not_equal, designated initialisers
 
 include(GNUInstallDirs)
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
