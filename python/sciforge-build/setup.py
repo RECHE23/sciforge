@@ -19,5 +19,7 @@ if _CANONICAL.is_dir():
     if _VENDORED.exists():
         shutil.rmtree(_VENDORED)
     shutil.copytree(_CANONICAL, _VENDORED)
+    # The repository's licence, which the sdist and the wheel carry (pyproject.toml's license-files).
+    shutil.copyfile(_HERE.parent.parent / "LICENSE", _HERE / "LICENSE")
 
 setup()

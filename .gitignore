@@ -11,3 +11,5 @@ dist/
 *.egg-info/
 __pycache__/
 *.so
+# sciforge-build's copy of the root LICENSE, written by its setup.py
+python/sciforge-build/LICENSE

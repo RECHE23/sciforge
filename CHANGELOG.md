@@ -62,6 +62,8 @@ version it cuts and refuses an empty one.
   `release-selftest` holds the three cases.
 - **The publishing job downloaded what it publishes with a movable tag** (`actions/download-artifact@v8`); it is pinned
   by commit, as the publishing action is.
+- **The `sciforge-build` sdist held neither the licence nor its name.** It carries the repository's `LICENSE` and
+  `License-Expression: MIT`, as the wheel does; `ci-selftest.yml` checks both.
 
 ## 2026.12.1 — 2026-12-30
 

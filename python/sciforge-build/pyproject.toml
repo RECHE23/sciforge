@@ -4,7 +4,7 @@
 # include_dirs at wheel-build time. Pure-Python, py3-none-any (built with
 # `python -m build`, not cibuildwheel). CalVer, aligned with the SciForge tag.
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]  # 77: license and license-files (PEP 639)
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -13,6 +13,8 @@ version = "2026.12.1"
 description = "Build-time C++ binding-substrate headers for the SciForge ecosystem (never a runtime dependency)."
 requires-python = ">=3.8"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]  # copied from the repository's root by setup.py
 
 [project.urls]
 Homepage = "https://github.com/RECHE23/sciforge"
