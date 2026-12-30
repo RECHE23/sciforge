@@ -73,6 +73,21 @@ jobs:
     with:
       package-dir: examples/py_consumer
 
+  # The fixture's macOS wheels keep the deployment target its pyproject.toml gives them.
+  wheel-tags:
+    needs: build-wheels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-macos-latest
+          path: wheelhouse
+      - name: The x86_64 wheel is tagged macosx_11_0
+        run: |
+          ls wheelhouse
+          ls wheelhouse/*-macosx_11_0_x86_64.whl
+
   # N1 binding-substrate self-test (design (a)): build the build-time-only
   # sciforge-build package INLINE, then build + test the binding fixture against it via
   # --find-links — proving the off-sibling substrate delivery (set_cpp_error's three

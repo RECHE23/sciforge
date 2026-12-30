@@ -18,6 +18,9 @@ version it cuts and refuses an empty one.
   the next table of the section; under a bold title with no table, the next table of the file, from any section, with
   the text between as its caption; and it refused a table that ends the file. It now reads by lines: under a bold title
   the table comes right after the paragraph, under a heading it is the first one before the next heading.
+- **`build-wheels.yml` dropped the project's own cibuildwheel environment**: it exported `CIBW_ENVIRONMENT` even empty,
+  which cibuildwheel takes over `[tool.cibuildwheel] environment`, so the macOS wheels lost `MACOSX_DEPLOYMENT_TARGET`
+  and its tag. It is exported only when `cibw-environment` is given; `ci-selftest.yml` checks the x86_64 wheel's tag.
 
 ## 2026.12.1 — 2026-12-30
 

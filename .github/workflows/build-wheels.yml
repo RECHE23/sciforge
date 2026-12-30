@@ -17,7 +17,7 @@ name: build-wheels (reusable)
 #                     fixture points at a subdir; real consumers use the root)
 #   wheel-os          JSON array of runner OSes for the cibuildwheel matrix
 #   cibw-archs-macos  CIBW_ARCHS_MACOS, default "x86_64 arm64"
-#   cibw-environment  CIBW_ENVIRONMENT, default '' (none)
+#   cibw-environment  CIBW_ENVIRONMENT, default '' (none: the project's own [tool.cibuildwheel] environment holds)
 #   cibuildwheel-version, build-version  the release tools, pinned so a release builds as the last one did
 
 on:
@@ -70,9 +70,13 @@ jobs:
         env:
           PACKAGE_DIR: ${{ inputs.package-dir }}
           CIBW_ARCHS_MACOS: ${{ inputs.cibw-archs-macos }}
-          CIBW_ENVIRONMENT: ${{ inputs.cibw-environment }}
+          ENVIRONMENT: ${{ inputs.cibw-environment }}
           CIBUILDWHEEL_VERSION: ${{ inputs.cibuildwheel-version }}
-        run: pipx run "cibuildwheel==$CIBUILDWHEEL_VERSION" "$PACKAGE_DIR" --output-dir wheelhouse
+        # Exported only when given: an empty CIBW_ENVIRONMENT still replaces the project's
+        # [tool.cibuildwheel] environment, and a macOS wheel loses its deployment target.
+        run: |
+          if [ -n "$ENVIRONMENT" ]; then export CIBW_ENVIRONMENT="$ENVIRONMENT"; fi
+          pipx run "cibuildwheel==$CIBUILDWHEEL_VERSION" "$PACKAGE_DIR" --output-dir wheelhouse
       - uses: actions/upload-artifact@v7
         with:
           name: wheels-${{ matrix.os }}
