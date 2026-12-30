@@ -35,6 +35,9 @@ version it cuts and refuses an empty one.
   `CXX_STANDARD`.
 - **A consumer's `cmake --install` installed SciForge's headers with its own files.** SciForge installs only as the
   top-level project; the dummy consumer's CI job checks its install holds nothing of SciForge.
+- **`tools/check-pins.sh` missed pins and saw commented ones**: it accepted `SCIFORGE_TAG "main"`, the `GIT_TAG` of
+  `FetchContent_Declare(sciforge …)` and `sciforge-build==VERSION`, and reported a commented-out `# uses:`. It now
+  reads those forms, and a comment pins nothing; `--self-test` holds each.
 
 ## 2026.12.1 — 2026-12-30
 

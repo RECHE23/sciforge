@@ -5,7 +5,10 @@
 #   1. a reusable-workflow pin      uses: RECHE23/sciforge/.github/workflows/X.yml@vVERSION
 #   2. a reusable-workflow input    sciforge-ref: vVERSION
 #   3. a direct checkout            repository: RECHE23/sciforge  +  ref: vVERSION   (same step, either order)
-#   4. the CMake fetch tag          set(SCIFORGE_TAG "vVERSION" ...)                (CMakeLists.txt, cmake/*.cmake)
+#   4. the CMake fetch tag          set(SCIFORGE_TAG "vVERSION" ...), or GIT_TAG vVERSION in
+#                                   FetchContent_Declare(sciforge ...)              (CMakeLists.txt, cmake/*.cmake)
+#   5. a pyproject pin              sciforge-build==VERSION
+# A line that is a comment (#) pins nothing.
 # One file bumped and another not has shipped mismatched substrates before, and a CMake tag can sit
 # versions behind every workflow without any of them noticing. This lint collects every pinned version
 # and fails if more than one distinct version appears. A value may be quoted.
@@ -41,12 +44,12 @@ scan() {
     for f in "$dir"/*.yml "$dir"/*.yaml; do
       [ -e "$f" ] || continue
       # 1. reusable-workflow uses: ...@REF
-      { grep -nE 'RECHE23/sciforge/[^@[:space:]]+@' "$f" || true; } | while IFS=: read -r ln rest; do
+      { grep -nE 'RECHE23/sciforge/[^@[:space:]]+@' "$f" | uncommented || true; } | while IFS=: read -r ln rest; do
         v=$(printf '%s' "$rest" | sed -E 's/.*RECHE23\/sciforge\/[^@[:space:]]+@([^[:space:]"'"'"']*).*/\1/')
         pin_or_unpinned "$v" "$f:$ln" uses
       done
       # 2. sciforge-ref: REF
-      { grep -nE 'sciforge-ref:' "$f" || true; } | while IFS=: read -r ln rest; do
+      { grep -nE 'sciforge-ref:' "$f" | uncommented || true; } | while IFS=: read -r ln rest; do
         v=$(printf '%s' "$rest" | sed -E 's/.*sciforge-ref:[[:space:]]*["'"'"']?([^[:space:]"'"'"']*).*/\1/')
         pin_or_unpinned "$v" "$f:$ln" sciforge-ref
       done
@@ -62,6 +65,7 @@ scan() {
           }
           repo = 0; repo_ln = 0; ref_v = ""; ref_ln = 0
         }
+        /^[[:space:]]*#/ { next }
         /^[[:space:]]*-[[:space:]]/ { flush() }
         /repository:[[:space:]]*["\047]?RECHE23\/sciforge["\047]?([[:space:]]|$)/ { repo = 1; repo_ln = NR }
         /^[[:space:]]*ref:/ {
@@ -72,21 +76,43 @@ scan() {
       ' "$f"
     done
   fi
-  # 5. pyproject: the sciforge-build floor a Python build requires.
+  # 5. pyproject: the sciforge-build floor a Python build requires, and a version it pins exactly.
   if [ -e "$root/pyproject.toml" ]; then
-    { grep -nE 'sciforge-build[[:space:]]*>=' "$root/pyproject.toml" || true; } | while IFS=: read -r ln rest; do
+    { grep -nE 'sciforge-build[[:space:]]*>=' "$root/pyproject.toml" | uncommented || true; } | while IFS=: read -r ln rest; do
       v=$(printf '%s' "$rest" | sed -E 's/.*sciforge-build[[:space:]]*>=[[:space:]]*([0-9][0-9.]*).*/\1/')
       printf 'FLOOR\t%s:%s\t%s\n' "$root/pyproject.toml" "$ln" "$v"
     done
+    { grep -nE 'sciforge-build[[:space:]]*==' "$root/pyproject.toml" | uncommented || true; } | while IFS=: read -r ln rest; do
+      v=$(printf '%s' "$rest" | sed -E 's/.*sciforge-build[[:space:]]*==[[:space:]]*([^]"'"'"',;[:space:]]*).*/\1/')
+      pin_or_unpinned "v$v" "$root/pyproject.toml:$ln" pyproject
+    done
   fi
-  # 4. CMake: set(SCIFORGE_TAG "vVERSION" ...) in the top-level list file or a cmake/ module.
+  # 4. CMake, in the top-level list file or a cmake/ module: set(SCIFORGE_TAG VALUE ...), and the GIT_TAG of
+  #    FetchContent_Declare(sciforge ...) unless it names ${SCIFORGE_TAG}, read above.
   for f in "$root/CMakeLists.txt" "$root"/cmake/*.cmake; do
     [ -e "$f" ] || continue
-    { grep -nE 'set\([[:space:]]*SCIFORGE_TAG[[:space:]]+"?v[0-9]+\.[0-9]+\.[0-9]+' "$f" || true; } | while IFS=: read -r ln rest; do
-      v=$(printf '%s' "$rest" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-      printf '%s\t%s:%s\tcmake\n' "$v" "$f" "$ln"
+    { grep -nE 'set\([[:space:]]*SCIFORGE_TAG[[:space:]]' "$f" | uncommented || true; } | while IFS=: read -r ln rest; do
+      v=$(printf '%s' "$rest" | sed -E 's/.*set\([[:space:]]*SCIFORGE_TAG[[:space:]]+"?([^"[:space:])]*).*/\1/')
+      pin_or_unpinned "$v" "$f:$ln" cmake
+    done
+    awk '
+      /^[[:space:]]*#/ { next }
+      { line = $0; sub(/#.*/, "", line) }
+      tolower(line) ~ /fetchcontent_declare\([[:space:]]*sciforge([[:space:]]|\)|$)/ { inside = 1 }
+      inside && match(line, /GIT_TAG[[:space:]]+"?[^"[:space:])]*/) {
+        v = substr(line, RSTART, RLENGTH); sub(/GIT_TAG[[:space:]]+"?/, "", v)
+        if (v !~ /^\$\{/) { printf "%s\t%d\n", v, NR }
+      }
+      inside && line ~ /\)/ { inside = 0 }
+    ' "$f" | while IFS=$'\t' read -r v ln; do
+      pin_or_unpinned "$v" "$f:$ln" cmake-fetch
     done
   done
+}
+
+# Drop grep -n's lines that are comments.
+uncommented() {
+  grep -vE '^[0-9]+:[[:space:]]*#'
 }
 
 # Judge $1; print the verdict; return 0 (agreement or nothing pinned) or 1 (drift).
@@ -287,6 +313,29 @@ requires = ["sciforge-build>=1.0.0"]
   expect "CMake tag drift (cmake/ module)" drift "v2\\.0\\.0 .*\\(cmake\\)" \
     .github/workflows/ci.yml "$base" cmake/deps.cmake 'set(SCIFORGE_TAG v2.0.0)
 '
+  expect "CMake tag of a branch" unpinned "cmake main" \
+    .github/workflows/ci.yml "$base" CMakeLists.txt 'set(SCIFORGE_TAG "main" CACHE STRING "tag")
+'
+  expect "FetchContent's own GIT_TAG drift" drift "v2\\.0\\.0 .*\\(cmake-fetch\\)" \
+    .github/workflows/ci.yml "$base" CMakeLists.txt 'FetchContent_Declare(sciforge
+  GIT_REPOSITORY https://github.com/RECHE23/sciforge
+  GIT_TAG v2.0.0)
+'
+  expect "FetchContent's GIT_TAG naming SCIFORGE_TAG" ok "" \
+    .github/workflows/ci.yml "$base" CMakeLists.txt 'set(SCIFORGE_TAG "v1.0.0" CACHE STRING "tag")
+FetchContent_Declare(sciforge GIT_REPOSITORY https://github.com/RECHE23/sciforge GIT_TAG ${SCIFORGE_TAG})
+'
+  expect "a pyproject pin drift" drift "v2\\.0\\.0 .*\\(pyproject\\)" \
+    .github/workflows/ci.yml "$base" pyproject.toml '[build-system]
+requires = ["setuptools>=68", "sciforge-build==2.0.0"]
+'
+  expect "a commented-out pin" ok "" \
+    .github/workflows/ci.yml "$base    # uses: RECHE23/sciforge/.github/workflows/lint-cpp.yml@v2.0.0
+    # with:
+    #   sciforge-ref: main
+" CMakeLists.txt '# set(SCIFORGE_TAG "v2.0.0")
+set(SCIFORGE_TAG "v1.0.0")
+'
   # The checkout itself: ahead of the pinned tag, modified, allowed, or no repository at all.
   local agreeing=".github/workflows/ci.yml"
   git -C "$tmp/sf" -c user.name=t -c user.email=t@t commit -q --allow-empty -m ahead
@@ -304,7 +353,7 @@ requires = ["sciforge-build>=1.0.0"]
     echo "check-pins: self-test FAILED ($failures case(s))"
     return 1
   fi
-  echo "check-pins: self-test OK — uses, sciforge-ref, checkout (either order), CMake list file and module each drift on their own; a foreign checkout's ref is not attributed; a quoted value is read; a branch, a commit or a missing ref is unpinned; a floor above the pin fails; a checkout ahead of the pin or modified fails, unless allowed"
+  echo "check-pins: self-test OK — uses, sciforge-ref, checkout (either order), CMake list file and module, FetchContent's GIT_TAG and a pyproject pin each drift on their own; a comment pins nothing; a foreign checkout's ref is not attributed; a quoted value is read; a branch, a commit or a missing ref is unpinned; a floor above the pin fails; a checkout ahead of the pin or modified fails, unless allowed"
 }
 
 if [ "${1:-}" = "--self-test" ]; then
