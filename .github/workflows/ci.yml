@@ -134,3 +134,6 @@ jobs:
           cmake -S examples/dummy_consumer -B build-dummy -DCMAKE_BUILD_TYPE=Release
           cmake --build build-dummy --config Release
           ctest --test-dir build-dummy -C Release --output-on-failure
+          # A consumer's install holds its own files, not SciForge's.
+          cmake --install build-dummy --config Release --prefix "$RUNNER_TEMP/dummy-install"
+          test ! -e "$RUNNER_TEMP/dummy-install/include/sciforge"

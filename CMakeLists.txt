@@ -37,14 +37,14 @@ target_include_directories(sciforge_binding INTERFACE
     $<INSTALL_INTERFACE:include>)
 target_compile_features(sciforge_binding INTERFACE cxx_std_20)  # std::cmp_not_equal, designated initialisers
 
-include(GNUInstallDirs)
-install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-
-# Tests build only when SciForge is the top-level project (a consumer that pulls
-# this in via add_subdirectory/FetchContent does not build our self-tests).
+# Installed and tested only when SciForge is the top-level project: a consumer that pulls it in
+# with add_subdirectory/FetchContent neither installs SciForge with its own files nor builds our self-tests.
 if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     return()
 endif()
+
+include(GNUInstallDirs)
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 enable_testing()
 

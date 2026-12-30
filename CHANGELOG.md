@@ -33,6 +33,8 @@ version it cuts and refuses an empty one.
 - **`sciforge::binding` asked for C++17**, though its headers need C++20 (`std::cmp_not_equal`): a consumer that set
   no standard failed to compile. The target asks for C++20; `examples/dummy_consumer` builds a binding from it with no
   `CXX_STANDARD`.
+- **A consumer's `cmake --install` installed SciForge's headers with its own files.** SciForge installs only as the
+  top-level project; the dummy consumer's CI job checks its install holds nothing of SciForge.
 
 ## 2026.12.1 — 2026-12-30
 
