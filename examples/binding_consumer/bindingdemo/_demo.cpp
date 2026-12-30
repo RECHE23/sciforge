@@ -339,6 +339,21 @@ namespace {
     return Vec {x, scale.value_or(1), label};
   }
 
+  // A type made from nothing: def_init<&make_empty>() takes no argument.
+  struct Empty {
+    long long n;
+  };
+
+  Empty       make_empty()
+  {
+    return Empty {7};
+  }
+
+  long long   empty_n(const Empty& e)
+  {
+    return e.n;
+  }
+
   // Vec again, registered init_once (now every type's behaviour): a second __init__ is refused.
   struct FixedVec : Vec {};
 
@@ -383,6 +398,7 @@ namespace sciforge::binding {
 SCIFORGE_WRAPPED(Widget)
 SCIFORGE_WRAPPED(Vec)
 SCIFORGE_WRAPPED(FixedVec)
+SCIFORGE_WRAPPED(Empty)
 
 SCIFORGE_MODULE(_demo, "bindingdemo.error", m)
 {
@@ -448,6 +464,9 @@ SCIFORGE_MODULE(_demo, "bindingdemo.error", m)
   .init_once()
   .def_init<&make_fixed_vec>(sb::arg("x"))
   .def<&fixed_vec_x>("x", "x");
+  m.type<Empty>("bindingdemo.Empty")
+  .def_init<&make_empty>()
+  .def<&empty_n>("n", "n");
 
   // Negative compile-time proof: a specs/arity mismatch must NOT compile (the def's
   // static_assert). greater() takes two parameters; one arg() spec is a footgun

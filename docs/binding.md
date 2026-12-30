@@ -11,8 +11,9 @@ per-project extension code to the module's own logic.
   binds a hand-written `PyCFunction`. On a free-threaded CPython (3.13t, 3.14t) the module says it runs
   without the GIL; a module whose own state is not safe without it defines `SCIFORGE_BINDING_KEEP_GIL`
   before including the header, and keeps the GIL.
-- **`convert.hpp`** — `caster<T>` converts between Python objects and C++ values for the `def<>` path
-  (scalars, strings, sequences), so a bound function reads native types.
+- **`convert.hpp`** — `caster<T>` converts between Python objects and C++ values for the `def<>` path:
+  scalars, strings, bytes and `std::optional` both ways; `std::vector` and `std::tuple` are returned (as a
+  list and a tuple), not taken.
 - **`dispatch.hpp`** — the `def<>` machinery that adapts a C++ signature to a `PyCFunction`.
 - **`error.hpp`** — `SCIFORGE_BINDING_ERROR_GETTER;` plus `set_cpp_error(module_error)`: bridge an
   in-flight C++ exception to a Python error (`bad_alloc → MemoryError`, other `std::exception →` the

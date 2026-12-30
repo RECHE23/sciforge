@@ -334,6 +334,13 @@ class DefInitTest(unittest.TestCase):
         self.assertEqual(v.total(), 3)
         self.assertEqual(v.label, "v")
 
+    def test_no_argument(self):                      # Empty() from def_init<&make_empty>()
+        self.assertEqual(bindingdemo.Empty().n(), 7)
+        with self.assertRaises(TypeError):
+            bindingdemo.Empty(1)
+        with self.assertRaises(TypeError):
+            bindingdemo.Empty(n=1)
+
     def test_positional(self):                       # Vec(x, scale)
         self.assertEqual(bindingdemo.Vec(3, 5).total(), 15)
 

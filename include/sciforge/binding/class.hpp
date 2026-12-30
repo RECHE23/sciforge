@@ -2,11 +2,14 @@
 //
 // class_<T, ErrorGetter>("pkg.Name") creates a CPython heap type whose instances hold a
 // heap-allocated T at a compile-time-fixed offset, and accumulates its methods/properties:
-//   .def<&free_fn>("m")          — a method: free_fn's FIRST parameter is the unwrapped
-//                                  instance (T& / const T&), the rest are dispatched like a
-//                                  module function (positional + the N3a arg-syntax). There
-//                                  is NO member-pointer machinery: a real C::method is wrapped
-//                                  in a free function at the call site.
+//   .def<&free_fn>("m", doc)     — a method: free_fn's FIRST parameter is the unwrapped
+//                                  instance (T& / const T&), the rest are positional arguments
+//                                  through their casters (no arg() keywords or defaults, which
+//                                  only module functions and def_init take). There is NO
+//                                  member-pointer machinery: a real C::method is wrapped in a
+//                                  free function at the call site.
+//   .def_init<&make>(arg(...)…)  — Type(...) calls make, a free function returning T; with no
+//                                  arg(), Type() takes no argument.
 //   .def_prop_ro<&getter>("p")   — a computed read-only property (getter(const T&) -> R).
 //   .raw("m", fn, flags)         — a manual PyCFunction, for the non-castable cases.
 //
@@ -421,6 +424,26 @@ namespace sciforge::binding {
     // Make the type constructible from Python: Type(args...) parses through the N3a arg-syntax
     // (positional + keyword/optional), calls Factory (a free function returning T), and stores
     // the result. Without this, the type is factory-only (DISALLOW_INSTANTIATION).
+    template <auto Factory>
+    class_& def_init()
+    {
+      using traits = function_traits<decltype(Factory)>;
+      static_assert(std::is_same_v<typename traits::return_type, T>,
+                    "def_init's factory must return the wrapped type T");
+      static_assert(traits::arity == 0, "a factory with parameters takes one arg() for each");
+      if (class_type<T>() != nullptr) {
+        return *this;
+      }
+      kw_spec& spec = kw_spec_for<Factory>();
+      if (claim_kw_spec(spec, class_name<T>())) {
+        spec.kwlist.push_back(nullptr);
+        spec.format += ':';
+        spec.format += class_name<T>();
+      }
+      init_ = class_init<T, Getter, Factory>;
+      return *this;
+    }
+
     template <auto Factory, class Spec0, class ... Specs>
     class_& def_init(Spec0    spec0,
                      Specs... specs)

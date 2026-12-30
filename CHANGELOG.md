@@ -47,6 +47,9 @@ version it cuts and refuses an empty one.
 - **`EXPECT_NEAR` refused two equal infinities** (`inf - inf` is a NaN). Equal values are near.
 - **A failure printed `0.1 + 0.2` and `0.3` alike, and a `std::uint8_t` as a character.** A floating value is printed with
   every digit that tells it apart (`max_digits10`), an 8-bit integer as a number.
+- **`.def_init<&make>()` did not compile** for a factory with no parameter; `Type()` now takes no argument. `class.hpp`
+  no longer says a method takes `arg()` keywords and defaults, which only module functions and `def_init` take, and
+  `docs/binding.md` says `std::vector` and `std::tuple` are returned, not taken.
 
 ## 2026.12.1 — 2026-12-30
 
