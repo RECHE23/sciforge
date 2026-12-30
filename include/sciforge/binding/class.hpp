@@ -248,6 +248,9 @@ namespace sciforge::binding {
     try {
       const auto      value {static_cast<Py_hash_t>(Hash(class_unwrap<T>(self)))};
       return value == -1 ? -2 : value;
+    } catch (const cast_error& err) {
+      set_error_text(PyExc_TypeError, err.what());  // an uninitialised instance, as every other slot says it
+      return -1;
     } catch (...) {
       set_cpp_error(Getter());
       return -1;
@@ -537,7 +540,7 @@ namespace sciforge::binding {
     initproc     init_        = nullptr; // set by def_init; null = factory-only
     reprfunc     repr_        = nullptr; // set by def_repr; null = default repr
     richcmpfunc  richcompare_ = nullptr; // set by def_richcompare; null = default identity compare
-    hashfunc     hash_        = nullptr; // set by def_hash; null = default identity hash
+    hashfunc     hash_        = nullptr; // set by def_hash; null = the identity hash, or unhashable once def_richcompare is set
     bool         finished_    = false;
   };
 }  // namespace sciforge::binding

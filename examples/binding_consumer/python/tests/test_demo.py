@@ -341,6 +341,11 @@ class DefInitTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             bindingdemo.Empty(n=1)
 
+    def test_hash_of_an_uninitialised_instance(self):  # __new__ without __init__: a TypeError, not the module's error
+        self.assertEqual(hash(bindingdemo.Empty()), 7)
+        with self.assertRaises(TypeError):
+            hash(bindingdemo.Empty.__new__(bindingdemo.Empty))
+
     def test_positional(self):                       # Vec(x, scale)
         self.assertEqual(bindingdemo.Vec(3, 5).total(), 15)
 

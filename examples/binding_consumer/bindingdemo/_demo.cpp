@@ -354,6 +354,11 @@ namespace {
     return e.n;
   }
 
+  std::size_t empty_hash(const Empty& e)
+  {
+    return static_cast<std::size_t>(e.n);
+  }
+
   // Vec again, registered init_once (now every type's behaviour): a second __init__ is refused.
   struct FixedVec : Vec {};
 
@@ -466,6 +471,7 @@ SCIFORGE_MODULE(_demo, "bindingdemo.error", m)
   .def<&fixed_vec_x>("x", "x");
   m.type<Empty>("bindingdemo.Empty")
   .def_init<&make_empty>()
+  .def_hash<&empty_hash>()
   .def<&empty_n>("n", "n");
 
   // Negative compile-time proof: a specs/arity mismatch must NOT compile (the def's

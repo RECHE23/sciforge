@@ -50,6 +50,8 @@ version it cuts and refuses an empty one.
 - **`.def_init<&make>()` did not compile** for a factory with no parameter; `Type()` now takes no argument. `class.hpp`
   no longer says a method takes `arg()` keywords and defaults, which only module functions and `def_init` take, and
   `docs/binding.md` says `std::vector` and `std::tuple` are returned, not taken.
+- **`hash()` of an uninitialised instance raised the module's error**, where every other slot raises `TypeError`; it
+  raises `TypeError` too.
 
 ## 2026.12.1 — 2026-12-30
 
