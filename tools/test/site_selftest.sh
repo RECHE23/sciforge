@@ -40,6 +40,40 @@ if [ "$fails" -eq 0 ]; then
     printf '%s\n' "$given" | grep -qx -- "$name" || fail "$name is read and given nowhere"
   done
 fi
+# Which table each title names, read from files of other shapes than the fixture's.
+python=$(dirname "$sphinx")/python
+[ -x "$python" ] || python=python3
+"$python" - "$here/site" "$work/shapes" <<'CASES' || fail "bench_table read a table other than the one asked for"
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from sciforge_site import bench_table
+root = Path(sys.argv[2])
+root.mkdir()
+cases = [  # BENCHMARKS.md, the title, its caption and first row, or None where there is no such table
+    ("## T\n\n| a | b |\n| - | - |\n| first | 1 |\n\n| a | b |\n| - | - |\n| second | 2 |\n", "## T", ("", ["first", "1"])),
+    ("## T\n| a | b |\n| - | - |\n| at once | 1 |\n", "## T", ("", ["at once", "1"])),
+    ("## T\n\nWords.\n\n| a | b |\n| - | - |\n| one | 1 |\n\nMore.\n\n| a | b |\n| - | - |\n| two | 2 |\n", "## T", ("", ["one", "1"])),
+    ("## T\n\nNo table.\n\n## U\n\n| a | b |\n| - | - |\n| u | 1 |\n\nEnd.\n", "## T", None),
+    ("**Bold** words\non two lines\n\nA paragraph.\n\n## U\n\n| a | b |\n| - | - |\n| u | 1 |\n\nEnd.\n", "Bold", None),
+    ("**Bold** no table.\n\n## U\n\n**Other** one\n\n| a | b |\n| - | - |\n| u | 1 |\n\nEnd.\n", "Bold", None),
+    ("**Bold** words\non two lines:\n\n| a | b |\n| - | - |\n| x | 1 |", "Bold", ("words on two lines:", ["x", "1"])),
+    ("**Bold**\n| a | b |\n| - | - |\n| y | 2 |\n", "Bold", ("", ["y", "2"])),
+    ("**Bolder** words\n\n| a | b |\n| - | - |\n| z | 3 |\n", "Bold", None),
+]
+wrong = 0
+for text, title, wanted in cases:
+    (root / "BENCHMARKS.md").write_text(text, encoding="utf-8")
+    try:
+        caption, header, rows = bench_table(root, title)
+        got = (caption, rows[0])
+    except RuntimeError:
+        got = None
+    if got != wanted:
+        wrong += 1
+        print(f"FAIL: bench_table({title!r}) of {text!r}: {got}, not {wanted}")
+sys.exit(wrong > 0)
+CASES
 sed 's/^## Under a heading/## Elsewhere/' "$source/BENCHMARKS.md" > "$work/b" && mv "$work/b" "$source/BENCHMARKS.md"
 build refused 0 && fail "a table that is not there was accepted"
 grep -q 'has no table under ## Under a heading' "$work/refused.log" || fail "the refusal does not name the table"

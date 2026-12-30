@@ -14,6 +14,10 @@ version it cuts and refuses an empty one.
 - **`make family-selftest` stopped at the first project that changed its pin**, and ended in an `IndexError` without an
   argument. A mutation that changes nothing is now a failed case and the next one runs; without an argument it prints its
   usage; the nightly `family` job runs it.
+- **`bench_table` could return another table than the one asked for**: under a heading followed at once by its table,
+  the next table of the section; under a bold title with no table, the next table of the file, from any section, with
+  the text between as its caption; and it refused a table that ends the file. It now reads by lines: under a bold title
+  the table comes right after the paragraph, under a heading it is the first one before the next heading.
 
 ## 2026.12.1 — 2026-12-30
 

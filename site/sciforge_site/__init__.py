@@ -35,15 +35,35 @@ def project_version(root):
 
 
 def bench_table(root, title):
-    """The first table of BENCHMARKS.md under the paragraph that opens with **title**, or under the heading `title` when it has its marks (## …):
-    its caption, empty under a heading, its header and its rows."""
-    text = (Path(root) / "BENCHMARKS.md").read_text(encoding="utf-8")
-    under = rf"^{re.escape(title)}\n()(?:(?!^#).)*?\n\n" if title.startswith("#") else rf"^\*\*{re.escape(title)}\*\* (.*?)\n\n"
-    found = re.search(under + r"(\|.*?)\n\n", text, re.S | re.M)
-    if found is None:
+    """The table of BENCHMARKS.md that `title` names: its caption, its header and its rows.
+
+    Under a paragraph that opens with **title**, the paragraph is the caption and the table must come next, after blank
+    lines only. Under the heading `title` (## …), the caption is empty and the table is the first one before the next
+    heading. A table is its lines that open with |, up to the first that does not, or the end of the file."""
+    lines = (Path(root) / "BENCHMARKS.md").read_text(encoding="utf-8").splitlines()
+    heading = title.startswith("#")
+    opens = (lambda line: line.rstrip() == title) if heading else (lambda line: line.rstrip() == f"**{title}**" or line.startswith(f"**{title}** "))
+    start = next((n for n, line in enumerate(lines) if opens(line)), None)
+    caption, rows = [], []
+    if start is not None:
+        n = start + 1
+        if not heading:
+            caption = [lines[start][len(title) + 4:]]
+            while n < len(lines) and lines[n].strip() and not lines[n].startswith("|"):
+                caption.append(lines[n])
+                n += 1
+            while n < len(lines) and not lines[n].strip():
+                n += 1
+        else:
+            while n < len(lines) and not lines[n].startswith(("|", "#")):
+                n += 1
+        while n < len(lines) and lines[n].startswith("|"):
+            rows.append(lines[n])
+            n += 1
+    if len(rows) < 2:
         raise RuntimeError(f"BENCHMARKS.md has no table under {title}")
-    lines = [[cell.strip() for cell in line.strip("|").split("|")] for line in found[2].splitlines()]
-    return " ".join(found[1].split()), lines[0], lines[2:]
+    cells = [[cell.strip() for cell in line.strip().strip("|").split("|")] for line in rows]
+    return " ".join(" ".join(caption).split()), cells[0], cells[2:]
 
 
 STATES = ("true", "false", "decision", "pending", "pruned")
