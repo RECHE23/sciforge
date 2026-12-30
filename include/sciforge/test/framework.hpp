@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstring>
 #include <exception>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -129,9 +130,23 @@ namespace test {
     void print_value(std::ostringstream& oss,
                      const T&            value)
     {
+      using plain = std::remove_cv_t<T>;
       if constexpr (c_string<T>) {
         const char* const text {value};
         oss << (text == nullptr ? "nullptr" : text); // streaming a null char* is undefined
+      }
+      else if constexpr (std::is_pointer_v<std::decay_t<T>>
+                         && std::is_object_v<std::remove_pointer_t<std::decay_t<T>>>) {
+        // Its address: a stream reads a signed or unsigned char pointer as a string, up to a zero byte it may not hold.
+        oss << const_cast<const void*>(static_cast<const volatile void*>(value));
+      }
+      else if constexpr (std::is_same_v<plain, signed char> || std::is_same_v<plain, unsigned char>) {
+        oss << static_cast<int>(value);              // a std::uint8_t is a number, not a character
+      }
+      else if constexpr (std::is_floating_point_v<plain>) {
+        const auto kept {oss.precision(std::numeric_limits<plain>::max_digits10)};
+        oss << value;                                // 0.1 + 0.2 is not printed as 0.3
+        oss.precision(kept);
       }
       else if constexpr (requires { oss << value; }) {
         oss << value;
@@ -214,7 +229,7 @@ namespace test {
                            int         line,
                            const char* expr)
     {
-      if (std::abs(actual - expected) <= tolerance) {
+      if (actual == expected || std::abs(actual - expected) <= tolerance) {  // inf - inf is a NaN
         passed(file, line);
         return;
       }

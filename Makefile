@@ -182,6 +182,10 @@ framework-selftest:
 	@mkdir -p $(BUILD)
 	@$(CXX) -std=c++20 -O2 -Wall -Wextra -Wsign-compare -Werror -Iinclude tests/framework_selftest.cpp -o $(BUILD)/framework_selftest
 	@$(PYTHON) tests/framework_selftest_driver.py $(BUILD)/framework_selftest
+	@# Under AddressSanitizer, the pointers whose bytes a stream would read as a string: printed without a read.
+	@$(CXX) -std=c++20 -O1 -g -fsanitize=address -fno-omit-frame-pointer -Wall -Wextra -Werror -Iinclude \
+	   tests/framework_selftest.cpp -o $(BUILD)/framework_selftest_asan
+	@$(PYTHON) tests/framework_selftest_driver.py $(BUILD)/framework_selftest_asan byte_pointers
 
 # Selftest the C++ raw collector (include/sciforge/bench.hpp). Compiles tests/bench_emit.cpp
 # under clang AND g++ (closing the clang/g++ gap on the templates, like binding-selftest-gpp),

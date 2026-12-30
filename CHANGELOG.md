@@ -41,6 +41,12 @@ version it cuts and refuses an empty one.
 - **A corpus case with a mistyped `expected` expected no match**, and under `real_only` it passed when the engine found
   none. A case states `expected` or `no_match = true`; `load_cases_toml` refuses another key, and under `real_only`
   a case that states neither, as `run_corpus` does. A `Case` built without `expected` holds `UNSTATED`.
+- **A failing `EXPECT_EQ` on two `std::uint8_t*` read past their buffers**: a stream takes a signed or unsigned char
+  pointer for a string. Every pointer but a `char` one is printed as its address; `framework-selftest` runs that
+  scenario under AddressSanitizer.
+- **`EXPECT_NEAR` refused two equal infinities** (`inf - inf` is a NaN). Equal values are near.
+- **A failure printed `0.1 + 0.2` and `0.3` alike, and a `std::uint8_t` as a character.** A floating value is printed with
+  every digit that tells it apart (`max_digits10`), an 8-bit integer as a number.
 
 ## 2026.12.1 — 2026-12-30
 

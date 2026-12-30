@@ -7,6 +7,7 @@
 #include <csignal>
 #include <cstddef>
 #include <cstdlib>
+#include <cstdint>
 #include <cstring>
 #include <limits>
 #include <vector>
@@ -64,6 +65,21 @@ TEST(selftest_scenario)
     EXPECT_NEAR(1.0, 1.0 + 1e-12, 1e-9);                               // within: passes
     EXPECT_NEAR(1.0, 1.1, 1e-3);                                       // beyond: one failed check
     EXPECT_NEAR(std::numeric_limits<double>::quiet_NaN(), 1.0, 1e300); // a NaN never is near
+  }
+  else if (std::strcmp(g_scenario, "near_infinite") == 0) {
+    const double infinity {std::numeric_limits<double>::infinity()};
+    EXPECT_NEAR(infinity, infinity, 0.0);                              // equal infinities are near
+    EXPECT_NEAR(-infinity, -infinity, 1e-9);
+    EXPECT_NEAR(infinity, -infinity, 1e300);                           // opposite ones are not: one failed check
+  }
+  else if (std::strcmp(g_scenario, "byte_pointers") == 0) {
+    const std::uint8_t first[2] {1, 2};                                // no zero byte: read as a string, overrun
+    const std::uint8_t second[2] {1, 2};
+    EXPECT_EQ(&first[0], &second[0]);                                  // two addresses differ: printed as addresses
+  }
+  else if (std::strcmp(g_scenario, "printed_values") == 0) {
+    EXPECT_EQ(0.1 + 0.2, 0.3);                                         // printed with every digit that tells them apart
+    EXPECT_EQ(std::uint8_t {65}, std::uint8_t {66});                   // printed as numbers, not as 'A' and 'B'
   }
   else if (std::strcmp(g_scenario, "crash") == 0) {
     EXPECT(false);                                                     // printed before the crash, and kept
