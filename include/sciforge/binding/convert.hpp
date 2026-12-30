@@ -28,6 +28,12 @@
 #include <utility>
 #include <vector>
 
+// Hidden from other shared objects: on Linux, GCC makes the statics of an inline function or a template one per
+// process (STB_GNU_UNIQUE), so two extensions would share their registries without it.
+#if defined(__GNUC__)
+#pragma GCC visibility push(hidden)
+#endif
+
 namespace sciforge::binding {
 
   // A conversion failure (wrong Python type / out of range). The dispatch maps it to
@@ -369,5 +375,9 @@ namespace sciforge::binding {
   //
   // This is documented, not shipped — the substrate carries no binding-specific types.
 }  // namespace sciforge::binding
+
+#if defined(__GNUC__)
+#pragma GCC visibility pop
+#endif
 
 #endif // SCIFORGE_BINDING_CONVERT_HPP

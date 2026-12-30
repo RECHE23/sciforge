@@ -145,6 +145,8 @@ binding-selftest-gpp:
 	 conflict=examples/binding_consumer/bindingdemo/_conflict.abi3.so; \
 	 throwing=examples/binding_consumer/bindingdemo/_throwing.abi3.so; \
 	 keepgil=examples/binding_consumer/bindingdemo/_keepgil.abi3.so; \
+	 shared_a=examples/binding_consumer/bindingdemo/_shared_a.abi3.so; \
+	 shared_b=examples/binding_consumer/bindingdemo/_shared_b.abi3.so; \
 	 $$gpp -std=c++20 -O2 -fPIC $$link -Wall -Wextra -DPy_LIMITED_API=0x030A0000 \
 	   -Iinclude -I$$pyinc examples/binding_consumer/bindingdemo/_demo.cpp -o $$ext && \
 	 $$gpp -std=c++20 -O2 -fPIC $$link -Wall -Wextra -DPy_LIMITED_API=0x030A0000 \
@@ -153,12 +155,16 @@ binding-selftest-gpp:
 	   -Iinclude -I$$pyinc examples/binding_consumer/bindingdemo/_throwing.cpp -o $$throwing && \
 	 $$gpp -std=c++20 -O2 -fPIC $$link -Wall -Wextra -DPy_LIMITED_API=0x030A0000 \
 	   -Iinclude -I$$pyinc examples/binding_consumer/bindingdemo/_keepgil.cpp -o $$keepgil && \
+	 $$gpp -std=c++20 -O2 -fPIC $$link -Wall -Wextra -DPy_LIMITED_API=0x030A0000 \
+	   -Iinclude -I$$pyinc examples/binding_consumer/bindingdemo/_shared_a.cpp -o $$shared_a && \
+	 $$gpp -std=c++20 -O2 -fPIC $$link -Wall -Wextra -DPy_LIMITED_API=0x030A0000 \
+	   -Iinclude -I$$pyinc examples/binding_consumer/bindingdemo/_shared_b.cpp -o $$shared_b && \
 	 if $$gpp -std=c++20 -fsyntax-only -DPy_LIMITED_API=0x030A0000 -Iinclude -I$$pyinc \
 	      examples/binding_consumer/negative/required_after_optional.cpp 2>/dev/null; then \
-	   echo "binding-selftest-gpp: a required arg() after a defaulted one compiled"; rm -f $$ext $$conflict $$throwing $$keepgil; exit 1; \
+	   echo "binding-selftest-gpp: a required arg() after a defaulted one compiled"; rm -f $$ext $$conflict $$throwing $$keepgil $$shared_a $$shared_b; exit 1; \
 	 fi && \
 	 PYTHONPATH=examples/binding_consumer $(PYTHON) -m unittest discover -s examples/binding_consumer/python/tests; \
-	 status=$$?; rm -f $$ext $$conflict $$throwing $$keepgil; exit $$status
+	 status=$$?; rm -f $$ext $$conflict $$throwing $$keepgil $$shared_a $$shared_b; exit $$status
 
 # Selftest the dev-only benchmark substrate (python/sciforge/bench): pure-stdlib stats and
 # the exchange schema. Selftest-first — the substrate is proven here before any consumer

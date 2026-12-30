@@ -24,6 +24,12 @@
 #include <utility>
 #include <vector>
 
+// Hidden from other shared objects: on Linux, GCC makes the statics of an inline function or a template one per
+// process (STB_GNU_UNIQUE), so two extensions would share their registries without it.
+#if defined(__GNUC__)
+#pragma GCC visibility push(hidden)
+#endif
+
 namespace sciforge::binding {
 
   // Signature deduction — free function pointers only: a member function is wrapped in a free one.
@@ -332,5 +338,9 @@ namespace sciforge::binding {
                         .ml_doc   = doc};
   }
 }  // namespace sciforge::binding
+
+#if defined(__GNUC__)
+#pragma GCC visibility pop
+#endif
 
 #endif // SCIFORGE_BINDING_DISPATCH_HPP

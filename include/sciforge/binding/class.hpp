@@ -37,6 +37,12 @@
 #include <utility>
 #include <vector>
 
+// Hidden from other shared objects: on Linux, GCC makes the statics of an inline function or a template one per
+// process (STB_GNU_UNIQUE), so two extensions would share their registries without it.
+#if defined(__GNUC__)
+#pragma GCC visibility push(hidden)
+#endif
+
 namespace sciforge::binding {
 
   // The instance layout: the object header followed by a heap pointer to the C++ value.
@@ -544,6 +550,10 @@ namespace sciforge::binding {
     bool         finished_    = false;
   };
 }  // namespace sciforge::binding
+
+#if defined(__GNUC__)
+#pragma GCC visibility pop
+#endif
 
 // Bridge a wrapped type T <-> its heap type as a per-argument caster: from_python unwraps a
 // borrowed reference (valid for the call), to_python wraps a new copy. Expands to a

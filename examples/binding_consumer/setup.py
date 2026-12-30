@@ -19,11 +19,12 @@ def _extension(name):
         include_dirs=[sciforge_build.get_include()],
         define_macros=[("Py_LIMITED_API", "0x030A0000")] if _abi3 else [],
         py_limited_api=_abi3,
+        # No -fvisibility=hidden: the substrate hides its own symbols, which _shared_a and _shared_b show.
         extra_compile_args=_std,
         language="c++",
     )
 
 
 setup(
-    ext_modules=[_extension(name) for name in ("_demo", "_throwing", "_conflict", "_keepgil")],
+    ext_modules=[_extension(name) for name in ("_demo", "_throwing", "_conflict", "_keepgil", "_shared_a", "_shared_b")],
 )

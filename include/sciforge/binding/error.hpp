@@ -16,6 +16,12 @@
 #include <exception>
 #include <new>
 
+// Hidden from other shared objects: on Linux, GCC makes the statics of an inline function or a template one per
+// process (STB_GNU_UNIQUE), so two extensions would share their registries without it.
+#if defined(__GNUC__)
+#pragma GCC visibility push(hidden)
+#endif
+
 namespace sciforge::binding {
 
   // Thrown where a Python call has just failed with its own error set (an unencodable str, a
@@ -85,5 +91,9 @@ namespace sciforge::binding {
     return err;
   }
 }  // namespace sciforge::binding
+
+#if defined(__GNUC__)
+#pragma GCC visibility pop
+#endif
 
 #endif // SCIFORGE_BINDING_ERROR_HPP

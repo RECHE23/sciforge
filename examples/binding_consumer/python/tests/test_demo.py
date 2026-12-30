@@ -463,6 +463,17 @@ class KeywordSpecTest(unittest.TestCase):
 
 
 
+class SharedTypeTest(unittest.TestCase):
+    """Two modules that wrap one C++ type each hold their own heap type for it."""
+
+    def test_each_module_its_type(self):
+        import bindingdemo._shared_a as a
+        import bindingdemo._shared_b as b
+        self.assertEqual(a.SharedA().n(), 1)
+        self.assertEqual(b.SharedB().n(), 1)
+        self.assertIsNot(a.SharedA, b.SharedB)
+
+
 class FreeThreadingTest(unittest.TestCase):
     """On a free-threaded CPython, a SCIFORGE_MODULE runs without the GIL, and one that defines
     SCIFORGE_BINDING_KEEP_GIL keeps it. Each import runs in its own interpreter: the GIL, once back, stays."""

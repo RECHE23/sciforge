@@ -69,6 +69,10 @@ version it cuts and refuses an empty one.
   by commit, as the publishing action is.
 - **The `sciforge-build` sdist held neither the licence nor its name.** It carries the repository's `LICENSE` and
   `License-Expression: MIT`, as the wheel does; `ci-selftest.yml` checks both.
+- **Two extension modules that wrap one C++ type shared its registry on Linux with GCC**, which makes the statics of
+  inline functions and templates one per process: the second module's type was the first's, and it lacked its own
+  name. The binding headers hide their symbols (`#pragma GCC visibility`); `_shared_a` and `_shared_b`, built without
+  `-fvisibility=hidden`, show each keeps its type.
 
 ## 2026.12.1 — 2026-12-30
 

@@ -19,6 +19,12 @@
 
 #include <vector>
 
+// Hidden from other shared objects: on Linux, GCC makes the statics of an inline function or a template one per
+// process (STB_GNU_UNIQUE), so two extensions would share their registries without it.
+#if defined(__GNUC__)
+#pragma GCC visibility push(hidden)
+#endif
+
 namespace sciforge::binding {
 
   // Accumulates a module's method table; the error getter is baked into its type, so
@@ -75,6 +81,10 @@ namespace sciforge::binding {
     PyObject*                 module_;
   };
 }  // namespace sciforge::binding
+
+#if defined(__GNUC__)
+#pragma GCC visibility pop
+#endif
 
 // A free-threaded CPython (3.13t, 3.14t: Py_GIL_DISABLED) re-enables the GIL for an extension that does not say it
 // runs without one. The substrate's state is written at import only (the method and type tables, each function's

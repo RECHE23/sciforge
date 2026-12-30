@@ -11,6 +11,12 @@
 
 #include <Python.h>
 
+// Hidden from other shared objects: on Linux, GCC makes the statics of an inline function or a template one per
+// process (STB_GNU_UNIQUE), so two extensions would share their registries without it.
+#if defined(__GNUC__)
+#pragma GCC visibility push(hidden)
+#endif
+
 namespace sciforge::binding {
 
   // Release the GIL only when `above` is true (the consumer's threshold test); below it the
@@ -50,5 +56,9 @@ namespace sciforge::binding {
     {}
   };
 }  // namespace sciforge::binding
+
+#if defined(__GNUC__)
+#pragma GCC visibility pop
+#endif
 
 #endif // SCIFORGE_BINDING_GIL_HPP
