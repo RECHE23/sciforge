@@ -12,10 +12,12 @@ import tomllib
 
 from .schema import (
     INTENTIONAL_DIVERGENCE,
+    UNSTATED,
     Case,
     CaseResult,
     CorpusReport,
     Manifest,
+    SchemaError,
     classify,
 )
 
@@ -102,6 +104,8 @@ def run_corpus(cases, manifest, *, engine, oracle, divergence_of=None):
     """
     results = []
     for case in cases:
+        if manifest.oracle == "real_only" and case.expected is UNSTATED:
+            raise SchemaError(f"case {case.pattern!r} states no expectation, and real_only has no other authority")
         real_result = _observe(engine, case, manifest.api)
         if manifest.oracle == "real_only":
             oracle_result = case.expected
@@ -114,7 +118,8 @@ def run_corpus(cases, manifest, *, engine, oracle, divergence_of=None):
             link = _divergence_link(case)
             if link is None and divergence_of is not None:
                 link = divergence_of(real_result, oracle_result, case)
-            status = classify(real_result, oracle_result, case.expected,
+            stored = None if case.expected is UNSTATED else case.expected
+            status = classify(real_result, oracle_result, stored,
                               semantics=manifest.semantics, oracle=manifest.oracle,
                               requires=case.requires, divergence_link=link)
         results.append(CaseResult(status=status, pattern=case.pattern,
@@ -132,19 +137,35 @@ def load_manifest(obj):
     return Manifest(**fields).validate()
 
 
+_CASE_KEYS = frozenset({"pattern", "input", "expected", "no_match", "flags", "requires", "status_expected"})
+
+
 def load_cases_toml(path):
     """Load (manifest, cases) from a native TOML corpus file (the rust-regex-shaped format).
 
-    Expects a ``[manifest]`` table and an array of ``[[case]]`` tables (pattern / input / expected /
-    flags / requires / status_expected). Returns ``(Manifest, list[Case])``.
+    Expects a ``[manifest]`` table and an array of ``[[case]]`` tables (pattern / input / expected or
+    ``no_match = true`` / flags / requires / status_expected). Returns ``(Manifest, list[Case])``. A case
+    with another key is refused, so that a mistyped ``expected`` is not read as no expectation; under the
+    ``real_only`` oracle, a case must state ``expected`` or ``no_match = true``.
     """
     with open(path, "rb") as handle:
         doc = tomllib.load(handle)
     manifest = load_manifest(doc.get("manifest", {}))
     cases = []
     for entry in doc.get("case", []):
+        unknown = sorted(set(entry) - _CASE_KEYS)
+        if unknown:
+            raise SchemaError(f"case {entry.get('pattern')!r}: unknown key(s) {', '.join(unknown)}")
+        no_match = entry.get("no_match", False)
+        if no_match is not True and no_match is not False:
+            raise SchemaError(f"case {entry.get('pattern')!r}: no_match is true or false")
+        if no_match and "expected" in entry:
+            raise SchemaError(f"case {entry.get('pattern')!r}: expected and no_match = true")
+        expected = None if no_match else entry.get("expected", UNSTATED)
+        if manifest.oracle == "real_only" and expected is UNSTATED:
+            raise SchemaError(f"case {entry.get('pattern')!r}: under real_only, expected or no_match = true")
         case = Case(pattern=entry["pattern"], input=entry.get("input"),
-                    expected=entry.get("expected"), flags=list(entry.get("flags", [])),
+                    expected=expected, flags=list(entry.get("flags", [])),
                     requires=entry.get("requires", ""), status_expected=entry.get("status_expected"))
         cases.append(case.validate())
     return manifest, cases

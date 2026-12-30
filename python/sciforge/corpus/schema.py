@@ -95,19 +95,31 @@ class Manifest:
         return self
 
 
+class _Unstated:
+    """The expectation of a case that states none: not ``None``, which expects no match."""
+
+    def __repr__(self):
+        return "UNSTATED"
+
+
+#: A :class:`Case` built without ``expected``: under ``real_only``, where the expectation is the authority, refused.
+UNSTATED = _Unstated()
+
+
 @dataclass
 class Case:
     """One corpus case: the pattern, the input, and the expectation, plus optional flags/override.
 
     ``expected`` is an opaque structured value the runner interprets against the corpus type — a match
-    (spans + groups), ``None`` for no-match, or a token list for a lexer corpus. ``requires`` names an
+    (spans + groups), ``None`` for no-match, or a token list for a lexer corpus; :data:`UNSTATED` when the
+    case states none (its oracle answers). ``requires`` names an
     excluded capability the pattern needs (or is empty). ``status_expected`` is an explicit override
     with a mandatory ``reason`` and, for ``intentional_divergence``, a ``link`` into divergences.dox.
     """
 
     pattern: str
     input: object                              #: str or bytes (per the manifest ``type``).
-    expected: object = None                    #: spans+groups / token list / None.
+    expected: object = UNSTATED                #: spans+groups / token list / None (no match) / UNSTATED.
     flags: list = field(default_factory=list)  #: engine flag names, e.g. ["icase", "multiline"].
     requires: str = ""                         #: an :data:`EXCLUDED_CAPABILITIES` name, or "".
     status_expected: object = None             #: {"status": …, "reason": …, "link": …} or None.

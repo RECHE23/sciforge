@@ -38,6 +38,9 @@ version it cuts and refuses an empty one.
 - **`tools/check-pins.sh` missed pins and saw commented ones**: it accepted `SCIFORGE_TAG "main"`, the `GIT_TAG` of
   `FetchContent_Declare(sciforge …)` and `sciforge-build==VERSION`, and reported a commented-out `# uses:`. It now
   reads those forms, and a comment pins nothing; `--self-test` holds each.
+- **A corpus case with a mistyped `expected` expected no match**, and under `real_only` it passed when the engine found
+  none. A case states `expected` or `no_match = true`; `load_cases_toml` refuses another key, and under `real_only`
+  a case that states neither, as `run_corpus` does. A `Case` built without `expected` holds `UNSTATED`.
 
 ## 2026.12.1 — 2026-12-30
 

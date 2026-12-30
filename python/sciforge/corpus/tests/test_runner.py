@@ -16,6 +16,7 @@ from sciforge.corpus import (
     Case,
     Manifest,
     SchemaError,
+    UNSTATED,
 )
 from sciforge.corpus.runner import (
     load_cases_dat,
@@ -128,6 +129,48 @@ class TestLoaders(unittest.TestCase):
             self.assertEqual(cases[0].flags, ["icase"])
         finally:
             os.unlink(path)
+
+    def _load(self, cases, oracle="real_only"):
+        doc = (
+            '[manifest]\n'
+            'origin = "u"\nsha256 = "s"\nlicense = "MIT"\nattribution = "a"\n'
+            f'retrieved = "2026-07-03"\nsemantics = "leftmost-first"\ntype = "text"\napi = "search"\noracle = "{oracle}"\n\n'
+            + cases
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as handle:
+            handle.write(doc)
+            path = handle.name
+        try:
+            return load_cases_toml(path)
+        finally:
+            os.unlink(path)
+
+    def test_toml_mistyped_key_refused(self):
+        with self.assertRaisesRegex(SchemaError, "unknown key.*expeced"):
+            self._load('[[case]]\npattern = "a"\ninput = "b"\nexpeced = { span = [0, 1] }\n')
+
+    def test_toml_real_only_needs_an_expectation(self):
+        with self.assertRaisesRegex(SchemaError, "real_only"):
+            self._load('[[case]]\npattern = "a"\ninput = "b"\n')
+
+    def test_toml_no_match_stated(self):
+        _, cases = self._load('[[case]]\npattern = "a"\ninput = "b"\nno_match = true\n')
+        self.assertIsNone(cases[0].expected)
+        with self.assertRaisesRegex(SchemaError, "expected and no_match"):
+            self._load('[[case]]\npattern = "a"\ninput = "a"\nno_match = true\nexpected = { span = [0, 1] }\n')
+
+    def test_toml_unstated_under_an_oracle(self):
+        _, cases = self._load('[[case]]\npattern = "a"\ninput = "b"\n', oracle="python_re")
+        self.assertIs(cases[0].expected, UNSTATED)
+
+    def test_run_real_only_refuses_an_unstated_case(self):
+        manifest = Manifest(origin="u", sha256="s", license="MIT", attribution="a", retrieved="2026-07-03",
+                            semantics="leftmost-first", type="text", api="search", oracle="real_only").validate()
+        with self.assertRaisesRegex(SchemaError, "no expectation"):
+            run_corpus([Case(pattern="a", input="b")], manifest, engine=_stub({"a": None}), oracle=None)
+        report = run_corpus([Case(pattern="a", input="b", expected=None)], manifest,
+                            engine=_stub({"a": None}), oracle=None)
+        self.assertEqual(report.results[0].status, PASS)
 
     def test_dat_adapter(self):
         # Lines in the Fowler layout, read as Go's testFowler reads them: fields split on RUNS of tabs,
