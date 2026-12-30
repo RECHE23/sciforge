@@ -73,6 +73,9 @@ version it cuts and refuses an empty one.
   inline functions and templates one per process: the second module's type was the first's, and it lacked its own
   name. The binding headers hide their symbols (`#pragma GCC visibility`); `_shared_a` and `_shared_b`, built without
   `-fvisibility=hidden`, show each keeps its type.
+- **`bench-cpp-selftest` ran g++ twice on Linux**, where `c++` is g++: it takes Clang first when there is one, and skips
+  a second compiler that is the first. `test_compare.py` defined a test class after `unittest.main()`, which a direct
+  run never reached.
 
 ## 2026.12.1 — 2026-12-30
 

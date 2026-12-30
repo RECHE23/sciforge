@@ -132,9 +132,6 @@ class VerdictTest(unittest.TestCase):
         self.assertFalse(result.passed)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class OrderTest(unittest.TestCase):
     def test_the_pair_alternates_which_runs_first(self):
@@ -161,3 +158,7 @@ class OrderTest(unittest.TestCase):
                 mock.patch.object(compare_module, "calibrate", lambda fn, target: 1):
             compare_module.collect_pair(subject, reference, samples=4)
         self.assertEqual(order, ["S", "R", "R", "S", "S", "R", "R", "S"])
+
+
+if __name__ == "__main__":
+    unittest.main()

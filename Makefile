@@ -201,9 +201,11 @@ framework-selftest:
 bench-cpp-selftest:
 	@mkdir -p $(BUILD)
 	@gpp=$$(command -v g++-14 || command -v g++-13 || command -v g++ || true); \
+	 first=$${CXX:-$$(command -v clang++ || command -v c++)}; \
 	 status=0; \
-	 for cxx in $${CXX:-c++} $$gpp; do \
+	 for cxx in $$first $$gpp; do \
 	   [ -z "$$cxx" ] && continue; \
+	   if [ "$$cxx" = "$$gpp" ] && [ "$$("$$gpp" --version | head -1)" = "$$("$$first" --version | head -1)" ]; then continue; fi; \
 	   echo "bench-cpp-selftest: $$cxx"; \
 	   "$$cxx" -std=c++20 -O2 -Iinclude tests/bench_emit.cpp -o $(BUILD)/bench_emit || { status=1; break; }; \
 	   if $(BUILD)/bench_emit > $(BUILD)/bench_emit.out 2>&1; then cat $(BUILD)/bench_emit.out; \
