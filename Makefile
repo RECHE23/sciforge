@@ -201,11 +201,15 @@ framework-selftest:
 bench-cpp-selftest:
 	@mkdir -p $(BUILD)
 	@gpp=$$(command -v g++-14 || command -v g++-13 || command -v g++ || true); \
-	 first=$${CXX:-$$(command -v clang++ || command -v c++)}; \
-	 status=0; \
-	 for cxx in $$first $$gpp; do \
+	 if [ "$(origin CXX)" = "command line" ]; then first='$(CXX)'; \
+	 else first=$${CXX:-$$(command -v clang++ || command -v c++ || true)}; fi; \
+	 if [ -n "$$first" ] && [ -n "$$gpp" ] && [ "$$("$$gpp" --version 2>/dev/null | head -1)" = "$$("$$first" --version 2>/dev/null | head -1)" ]; then \
+	   gpp=""; \
+	 fi; \
+	 status=0; ran=0; \
+	 for cxx in "$$first" "$$gpp"; do \
 	   [ -z "$$cxx" ] && continue; \
-	   if [ "$$cxx" = "$$gpp" ] && [ "$$("$$gpp" --version | head -1)" = "$$("$$first" --version | head -1)" ]; then continue; fi; \
+	   ran=$$((ran + 1)); \
 	   echo "bench-cpp-selftest: $$cxx"; \
 	   "$$cxx" -std=c++20 -O2 -Iinclude tests/bench_emit.cpp -o $(BUILD)/bench_emit || { status=1; break; }; \
 	   if $(BUILD)/bench_emit > $(BUILD)/bench_emit.out 2>&1; then cat $(BUILD)/bench_emit.out; \
@@ -213,7 +217,9 @@ bench-cpp-selftest:
 	   PYTHONPATH=python $(PYTHON) tests/bench_roundtrip.py < $(BUILD)/bench_emit.out || { status=1; break; }; \
 	 done; \
 	 rm -f $(BUILD)/bench_emit $(BUILD)/bench_emit.out; \
-	 if [ $$status -eq 0 ]; then echo "bench-cpp-selftest: OK"; else echo "bench-cpp-selftest: FAIL"; exit 1; fi
+	 if [ $$status -eq 0 ] && [ $$ran -gt 0 ]; then echo "bench-cpp-selftest: OK"; \
+	 elif [ $$ran -eq 0 ]; then echo "bench-cpp-selftest: FAIL (no compiler ran)"; exit 1; \
+	 else echo "bench-cpp-selftest: FAIL"; exit 1; fi
 
 # Self-test the verification tiers that every project includes (tools/run-gate.sh through make/quality.mk):
 # each verdict provoked on purpose in a scratch repository (tools/test/run_gate_selftest.sh).
