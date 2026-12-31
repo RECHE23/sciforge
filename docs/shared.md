@@ -27,7 +27,7 @@ Cost: S is a day's work or less for an agent's session, M a few sessions, with t
 | 9 | What an absent oracle does | `LogicAL/fuzz/oracles.py`; AlgebraicAL and NumericAL exit 0 | `python/sciforge/fuzz` | S | nothing |
 | 10 | The correctness record | written by hand in three projects; REAL's stops at 2026.10.16, though 2026.12.0 corrects wrong matches | `release.mk`: refuses a release whose correctness entries are not in the record | S | a record that is true |
 | 11 | `family_check.py` | new | `check/`, nightly on all, `check-push` on one | S | nothing |
-| 13 | The documentation sites: faces, inner pages, the home page's frame and parts, the foot, tables and examples read from files | NumericAL's `docs/site`, on its January branch; REAL has its own, SciLex 15 lines of style, LogicAL and AlgebraicAL none | `site/`, a Sphinx extension; the colours, the words and the demonstration stay in each project (`site/README.md`) | S per library | sites that read as one family |
+| 13 | The documentation sites: faces, inner pages, the home page's frame and parts, the foot, tables and examples read from files | NumericAL's `docs/site`, on its January branch; REAL has its own, SciLex 15 lines of style, LogicAL publishes Doxygen alone (no Sphinx site yet), AlgebraicAL has no site | `site/`, a Sphinx extension; the colours, the words and the demonstration stay in each project (`site/README.md`) | S per library | sites that read as one family |
 
 ## Copied into each library, from one source
 

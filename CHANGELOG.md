@@ -60,8 +60,8 @@ version it cuts and refuses an empty one.
 - **Text that the code no longer bore out**: `docs/binding.md` allowed a second `__init__`, which every type refuses;
   `MISRA.md` and `docs/binding.md` named two consumers of five, and `MISRA.md` no suppression where `dispatch.hpp`
   has two; `docs/consuming.md` called 2026.9.0 the latest tag and `sciforge-build` a build backend; the release
-  workflow's comment put the notes file before the tag's annotation; comments named internal steps instead of the
-  constraint.
+  workflow's comment put the notes file before the tag's annotation; `docs/shared.md` said LogicAL had no site where its
+  Doxygen reference is published; comments named internal steps instead of the constraint.
 - **The release workflow never reached its fallback notes**: a lightweight tag's `%(contents)` is its commit's message,
   which it took for an annotation. `tools/release-notes.sh` reads the annotation of an annotated tag only;
   `release-selftest` holds the three cases.
