@@ -202,16 +202,19 @@ bench-cpp-selftest:
 	@mkdir -p $(BUILD)
 	@gpp=$$(command -v g++-14 || command -v g++-13 || command -v g++ || true); \
 	 if [ "$(origin CXX)" = "command line" ]; then first='$(CXX)'; \
-	 else first=$${CXX:-$$(command -v clang++ || command -v c++ || true)}; fi; \
-	 if [ -n "$$first" ] && [ -n "$$gpp" ] && [ "$$("$$gpp" --version 2>/dev/null | head -1)" = "$$("$$first" --version 2>/dev/null | head -1)" ]; then \
-	   gpp=""; \
+	 else first="$${CXX:-}"; fi; \
+	 [ -n "$$first" ] || first=$$(command -v clang++ || command -v c++ || true); \
+	 if [ -n "$$first" ] && [ -n "$$gpp" ]; then \
+	   v_first=$$($$first --version 2>/dev/null | head -1 | sed 's/^[^[:space:]]*[[:space:]]*//'); \
+	   v_gpp=$$("$$gpp" --version 2>/dev/null | head -1 | sed 's/^[^[:space:]]*[[:space:]]*//'); \
+	   if [ -n "$$v_first" ] && [ "$$v_gpp" = "$$v_first" ]; then gpp=""; fi; \
 	 fi; \
 	 status=0; ran=0; \
 	 for cxx in "$$first" "$$gpp"; do \
 	   [ -z "$$cxx" ] && continue; \
 	   ran=$$((ran + 1)); \
 	   echo "bench-cpp-selftest: $$cxx"; \
-	   "$$cxx" -std=c++20 -O2 -Iinclude tests/bench_emit.cpp -o $(BUILD)/bench_emit || { status=1; break; }; \
+	   $$cxx -std=c++20 -O2 -Iinclude tests/bench_emit.cpp -o $(BUILD)/bench_emit || { status=1; break; }; \
 	   if $(BUILD)/bench_emit > $(BUILD)/bench_emit.out 2>&1; then cat $(BUILD)/bench_emit.out; \
 	   else echo "  C++ asserts FAILED:"; cat $(BUILD)/bench_emit.out; status=1; break; fi; \
 	   PYTHONPATH=python $(PYTHON) tests/bench_roundtrip.py < $(BUILD)/bench_emit.out || { status=1; break; }; \

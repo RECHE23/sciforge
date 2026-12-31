@@ -73,10 +73,11 @@ version it cuts and refuses an empty one.
   inline functions and templates one per process: the second module's type was the first's, and it lacked its own
   name. The binding headers hide their symbols (`#pragma GCC visibility`); `_shared_a` and `_shared_b`, built without
   `-fvisibility=hidden`, show each keeps its type.
-- **`bench-cpp-selftest` ran g++ twice on Linux**, where `c++` is g++, and skipped every compiler when `CXX` was the
-  resolved path of `g++`: it takes Clang first when there is one, drops the second compiler before the loop when it is
-  the first, and fails if no compiler ran. `test_compare.py` defined a test class after `unittest.main()`, which a
-  direct run never reached.
+- **`bench-cpp-selftest` ran g++ twice on Linux**, where `c++` is g++, skipped every compiler when `CXX` was the
+  resolved path of `g++`, failed on multi-word `CXX` values (`ccache g++`, `g++ -m64`), and skipped the first compiler
+  on an empty `CXX=`: it takes Clang first when there is one, treats an empty `CXX=` as unset, compares version lines
+  without the invoked binary's name to drop a duplicate `g++`, accepts multi-word `CXX`, and fails if no compiler ran.
+  `test_compare.py` defined a test class after `unittest.main()`, which a direct run never reached.
 - **The exhaustive enumerator never generated a sequence of five elements or more**, so its own example `aabaa|b` was
   out of reach: a cap of four elements per sequence stood beside the budget. The budget alone bounds a sequence now;
   the spaces up to four constructs are unchanged, and the counts at four and five are pinned.
