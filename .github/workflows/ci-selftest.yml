@@ -49,8 +49,7 @@ jobs:
   # runners have macOS + Windows): build the abi3 extension (pip install -e .) and run
   # the unittest suite across {linux, macos, windows} x {3.10, 3.14} against the
   # py_consumer fixture. Leaf (deps='[]'). The self-hosted-Windows venv path can't be
-  # exercised here (no SciForge self-hosted runner) — first proven at the scinum
-  # routed adoption, same gap as B1/B2.
+  # exercised here (SciForge has no self-hosted runner).
   python-cpp:
     uses: ./.github/workflows/python-cpp.yml
     with:
@@ -88,14 +87,6 @@ jobs:
           ls wheelhouse
           ls wheelhouse/*-macosx_11_0_x86_64.whl
 
-  # N1 binding-substrate self-test (design (a)): build the build-time-only
-  # sciforge-build package INLINE, then build + test the binding fixture against it via
-  # --find-links — proving the off-sibling substrate delivery (set_cpp_error's three
-  # branches + the GIL above/below + the load-bearing restore-on-throw) without
-  # sciforge-build being on PyPI yet. Across Linux + macOS + Windows/MSVC — the early
-  # substrate-under-MSVC wiring, so N2/N3 (the templated casters) won't meet MSVC cold.
-  # Kept separate from python-cpp / build-wheels above, whose py_consumer fixture stays
-  # a PyPI-clean leaf.
   # The verification tiers and the release every project includes (make/quality.mk, make/release.mk): each verdict
   # provoked on purpose in a scratch repository, under Linux's and macOS's bash and make.
   gate-selftest:
@@ -114,6 +105,12 @@ jobs:
           git config --global user.name ci
           make quality-selftest release-selftest
 
+  # Binding-substrate self-test: build the build-time-only sciforge-build package from
+  # this commit, then build and test examples/binding_consumer against that wheel
+  # (--no-build-isolation, so PyPI's published copy of the same version is not used)
+  # across Linux, macOS and Windows/MSVC, plus a free-threaded CPython leg. Kept
+  # separate from python-cpp and build-wheels above, whose py_consumer fixture stays
+  # a dependency-free leaf.
   binding-selftest:
     strategy:
       fail-fast: true  # cancel sibling matrix legs on first red (save CI minutes)

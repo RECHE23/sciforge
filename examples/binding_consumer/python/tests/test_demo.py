@@ -12,7 +12,7 @@ def _expected(n):
     return sum(i % 7 for i in range(n))
 
 
-# --------------------------------------------------------------------------- N1
+# --- Error bridge and GIL helpers --------------------------------------------
 class SetCppErrorTest(unittest.TestCase):
     def test_runtime_error_maps_to_module_error(self):
         with self.assertRaises(bindingdemo.error) as cm:
@@ -51,7 +51,7 @@ class GilTest(unittest.TestCase):
         self.assertEqual(bindingdemo.compute(3), _expected(3))
 
 
-# --------------------------------------------------------------------------- N2
+# --- Type casters and def<> dispatch -----------------------------------------
 class CasterTest(unittest.TestCase):
     def test_int_and_bool(self):
         self.assertIs(bindingdemo.is_even(4), True)
@@ -63,12 +63,12 @@ class CasterTest(unittest.TestCase):
     def test_str(self):
         self.assertEqual(bindingdemo.echo("hi"), "hi")
 
-    def test_string_view_roundtrip(self):  # A10: str -> view -> str in one call
+    def test_string_view_roundtrip(self):  # str -> borrowed view -> str in one call
         self.assertEqual(bindingdemo.sv_echo("hello"), "hello")
 
     def test_bytes_only(self):
         self.assertEqual(bindingdemo.blen(b"abc"), 3)
-        with self.assertRaises(TypeError):  # A2: str is not bytes
+        with self.assertRaises(TypeError):  # str is not bytes
             bindingdemo.blen("abc")
 
     def test_vector_to_list(self):
@@ -77,7 +77,7 @@ class CasterTest(unittest.TestCase):
     def test_void_returns_none(self):
         self.assertIsNone(bindingdemo.noop())
 
-    def test_throw_maps_to_module_error(self):  # the N1 bridge fires through the dispatch
+    def test_throw_maps_to_module_error(self):  # set_cpp_error fires through the dispatch
         with self.assertRaises(bindingdemo.error) as cm:
             bindingdemo.boom()
         self.assertIn("boom via dispatch", str(cm.exception))
@@ -137,7 +137,7 @@ class DispatchErrorTest(unittest.TestCase):
 
 
 class PassThroughTest(unittest.TestCase):
-    def test_identity_and_refcount(self):  # A4: borrowed in / new ref out, no leak
+    def test_identity_and_refcount(self):  # borrowed in / new ref out, no leak
         obj = object()
         before = sys.getrefcount(obj)
         result = bindingdemo.identity(obj)
@@ -176,7 +176,7 @@ class CapsuleTest(unittest.TestCase):
             bindingdemo.handle_value(object())
 
 
-# --------------------------------------------------------------------------- N3a
+# --- Keyword and optional arg() specifications -------------------------------
 class ArgSyntaxTest(unittest.TestCase):
     def test_scalar_default(self):
         self.assertIs(bindingdemo.greater(5), True)         # n defaults to 0
@@ -207,7 +207,7 @@ class ArgSyntaxTest(unittest.TestCase):
             bindingdemo.greater(1, 2, 3)
 
 
-# ------------------------------------------------------------------ optional (Part A)
+# --- std::optional<T> caster -------------------------------------------------
 class OptionalArgTest(unittest.TestCase):
     def test_present_str_positional(self):
         self.assertEqual(bindingdemo.maybe_len("abc", "wxyz"), 4)   # opt present -> len(opt)
@@ -229,7 +229,7 @@ class OptionalArgTest(unittest.TestCase):
             bindingdemo.maybe_len("abc", 5)
 
 
-# ------------------------------------------------------------------ tuple caster (S2)
+# --- std::tuple<...> return caster -------------------------------------------
 class TupleCasterTest(unittest.TestCase):
     def test_heterogeneous_2_tuple(self):
         result = bindingdemo.classify(4)
@@ -247,7 +247,7 @@ class TupleCasterTest(unittest.TestCase):
         self.assertEqual(result, (10, 11, 12))
 
 
-# ------------------------------------------------------------------ class_ (N3b)
+# --- Wrapped C++ classes (class_<T>) -----------------------------------------
 class WidgetTest(unittest.TestCase):
     def test_make_returns_wrapped_type(self):       # wrap (to_python)
         w = bindingdemo.make_widget(3, 4)
@@ -317,7 +317,7 @@ class WidgetTest(unittest.TestCase):
             bindingdemo.widget_perimeter(stand_in)
 
 
-    def test_double_register_is_inert_and_safe(self):  # B1: re-register guard
+    def test_double_register_is_inert_and_safe(self):  # duplicate registration is a no-op
         # The module registers Widget twice; the second registration must be inert (no new
         # method) and must not realloc/dangle the live table — so the type still works.
         w = bindingdemo.make_widget(3, 4)
@@ -326,7 +326,7 @@ class WidgetTest(unittest.TestCase):
         self.assertFalse(hasattr(w, "area_again"))  # the second .def was a no-op
 
 
-# ------------------------------------------------------------------ def_init (S3a)
+# --- Python-constructible classes (def_init) ---------------------------------
 class DefInitTest(unittest.TestCase):
     def test_required_only_defaults(self):          # Vec(x) -> scale=None->1, label="v"
         v = bindingdemo.Vec(3)

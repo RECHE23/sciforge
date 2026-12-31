@@ -132,9 +132,9 @@ lint-config:
 	@MISRA_TIDY_VERSION=$(MISRA_TIDY_VERSION) lint/test/misra_pin.sh
 
 # Build + run the binding selftest fixture under g++ (not just clang), against the
-# working-tree headers, so clang/g++ divergences on the template substrate are caught
-# locally instead of only at the CI ubuntu-g++ leg. (S1 shipped a g++-only macro error that
-# the clang-only local gate missed; this closes that hole.) Prefers g++-14, then g++-13.
+# working-tree headers, so clang/g++ divergences on the template substrate (such as a
+# g++-only macro error a clang-only local gate would miss) are caught locally instead
+# of only at the CI ubuntu-g++ leg. Prefers g++-14, then g++-13.
 binding-selftest-gpp:
 	@gpp=$$(command -v g++-14 || command -v g++-13 || command -v g++); \
 	 if [ -z "$$gpp" ]; then echo "binding-selftest-gpp: no g++ found (install g++-14/g++-13)"; exit 1; fi; \

@@ -6,8 +6,8 @@ from setuptools import Extension, setup
 
 # abi3 (cp310): one built extension works on CPython 3.10+, but a free-threaded CPython has no
 # limited API, and builds for itself. The substrate headers come from the build-time-only
-# sciforge-build package (build-system.requires). C++20 is the ecosystem baseline (it lets
-# concepts/consteval constrain caster<T> in N3).
+# sciforge-build package (build-system.requires). C++20 is the ecosystem baseline (required by
+# sciforge/binding/).
 _std = ["/std:c++20"] if sys.platform == "win32" else ["-std=c++20"]
 _abi3 = not sysconfig.get_config_var("Py_GIL_DISABLED")
 

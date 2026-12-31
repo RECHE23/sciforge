@@ -1,8 +1,8 @@
-// Real abi3 C++ binding fixture for SciForge's binding-substrate self-test.
-// N1: set_cpp_error (three branches), register_error, the GIL helpers.
-// N2: per-argument casters + def<>-dispatch (plain C++ functions).
-// N3a: SCIFORGE_MODULE (the declarative module surface) + the keyword/optional
-//      arg-syntax. Py_LIMITED_API is set on the compiler command line by setup.py.
+// Real abi3 C++ binding fixture for SciForge's binding-substrate self-test:
+// - error bridge (set_cpp_error, register_error) and GIL release helpers;
+// - per-argument casters and def<> dispatch over plain C++ functions;
+// - declarative SCIFORGE_MODULE registration, keyword/optional arg() syntax, and wrapped C++ classes.
+// Py_LIMITED_API is set on the compiler command line by setup.py.
 #include <sciforge/binding/convert.hpp>
 #include <sciforge/binding/dispatch.hpp>
 #include <sciforge/binding/error.hpp>
@@ -38,7 +38,7 @@ namespace {
     return acc;
   }
 
-  // --------------------------------------------------------------------------- N1
+  // --- Error bridge and GIL helpers --------------------------------------------
   PyObject* raise_runtime(PyObject* /*self*/,
                           PyObject* /*args*/)
   {
@@ -95,7 +95,7 @@ namespace {
     }
   }
 
-  // --------------------------------------------------------------------------- N2
+  // --- Type casters and def<> dispatch -----------------------------------------
   bool        is_even(long long n)
   {
     return n % 2 == 0;
@@ -115,7 +115,7 @@ namespace {
   std::string sv_echo(std::string_view s)
   {
     return std::string(s);
-  }                                                                 // A10
+  }                                                                 // borrowed str buffer, valid during the call
 
   Py_ssize_t  blen(sb::bytes_view b)
   {
@@ -191,7 +191,7 @@ namespace {
     return PyCapsule_New(h, "bindingdemo.handle", handle_destructor);
   }
 
-  // --------------------------------------------------------------------------- N3a
+  // --- Keyword and optional arg() specifications -------------------------------
   // Keyword/optional arg-syntax: a scalar default, a const char* default, and the
   // PyObject* = None sentinel.
   bool        greater(long long x,
@@ -239,7 +239,7 @@ namespace {
     return {n, n + 1, n + 2};
   }
 
-  // --------------------------------------------------------------------------- N3b
+  // --- Wrapped C++ classes (class_<T>) -----------------------------------------
   // A plain C++ type wrapped as a heap type by class_<Widget>. The methods/properties are
   // free functions whose first parameter is the unwrapped instance (no member pointers).
   struct Widget {
@@ -407,14 +407,14 @@ SCIFORGE_WRAPPED(Empty)
 
 SCIFORGE_MODULE(_demo, "bindingdemo.error", m)
 {
-  // N1 — manual PyCFunctions through m.raw.
+  // Manual PyCFunctions registered through m.raw.
   m.raw("raise_runtime", raise_runtime, METH_NOARGS, "Throw std::runtime_error -> module error.");
   m.raw("raise_bad_alloc", raise_bad_alloc, METH_NOARGS, "Throw std::bad_alloc -> MemoryError.");
   m.raw("raise_unknown", raise_unknown, METH_NOARGS, "Throw a non-exception -> internal error.");
   m.raw("compute", compute, METH_VARARGS, "Sum i%%7 for i in range(size); releases the GIL above the threshold.");
   m.raw("release_then_throw", release_then_throw, METH_NOARGS, "Release the GIL then throw; the RAII must restore it.");
   m.raw("make_handle", make_handle, METH_VARARGS, "Build a bindingdemo.handle capsule from an int.");
-  // N2 — plain C++ through m.def.
+  // Plain C++ functions dispatched through m.def.
   m.def<&is_even>("is_even", "n -> n is even");
   m.def<&scale>("scale", "x, k -> x*k");
   m.def<&echo>("echo", "s -> s");
@@ -429,7 +429,7 @@ SCIFORGE_MODULE(_demo, "bindingdemo.error", m)
   m.def<&latin1_boom>("latin1_boom", "throw a message that is not UTF-8 -> module error");
   m.def<&latin1_cast>("latin1_cast", "a cast_error whose message is not UTF-8 -> TypeError");
   m.def<&handle_value>("handle_value", "capsule -> value");
-  // N3a — keyword/optional arg-syntax.
+  // Keyword and optional arguments via sb::arg().
   m.def<&greater>("greater", "x, n=0 -> x > n", sb::arg("x"), sb::arg("n")                  = 0LL);
   m.def<&up_to>("up_to", "n=SIZE_MAX -> n", sb::arg("n")                                    = std::numeric_limits<std::size_t>::max());
   m.def<&suffixed>("suffixed", "s, suffix='!' -> s+suffix", sb::arg("s"), sb::arg("suffix") = "!");
@@ -439,7 +439,7 @@ SCIFORGE_MODULE(_demo, "bindingdemo.error", m)
                     sb::arg("s"), sb::arg("opt") = sb::none);
   m.def<&classify>("classify", "n -> (n, 'even'/'odd')");
   m.def<&triple>("triple", "n -> (n, n+1, n+2)");
-  // N3b — a C++ type wrapped as a heap type, plus module functions that take/return it.
+  // A C++ type wrapped as a heap type, plus module functions that take or return it.
   m.type<Widget>("bindingdemo.Widget")
   .def_repr<&widget_repr>()
   .def_richcompare<&widget_eq>()
@@ -448,7 +448,7 @@ SCIFORGE_MODULE(_demo, "bindingdemo.error", m)
   .def_prop_ro<&width>("width", "the width")
   .def_prop_ro<&widget_dims>("dims", "(w, h) as a tuple — a computed PyObject* property")
   .raw("describe", widget_describe, METH_NOARGS, "a manual repr (the .raw escape hatch)");
-  // B1 proof: a SECOND registration of the same type. Without the inert-on-re-register guard,
+  // A second registration of the same type: without the inert-on-re-register guard,
   // this .def would append to the live method table and realloc it, dangling the pointer the
   // first PyType_FromSpec captured (UB). The guard makes it a no-op (no "area_again" appears),
   // and the already-created Widget stays fully usable — proven by WidgetTest.
@@ -460,7 +460,7 @@ SCIFORGE_MODULE(_demo, "bindingdemo.error", m)
   m.def<&tuple_bad>("tuple_bad", "-> a tuple whose last str is not UTF-8");
   m.def<&negate>("negate", "b -> not b");
   m.def<&u64_max>("u64_max", "-> 2**64 - 1");
-  // N3b — a Python-constructible type (.def_init with optional/keyword args).
+  // A Python-constructible type (.def_init with optional and keyword arguments).
   m.type<Vec>("bindingdemo.Vec")
   .def_init<&make_vec>(sb::arg("x"), sb::arg("scale") = sb::none, sb::arg("label") = "v")
   .def<&vec_total>("total", "x * scale")
